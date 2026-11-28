@@ -1,0 +1,93 @@
+name: R1 E5 native EUV multiroot development
+on:
+  push:
+    branches: ['research/r1-e5-multiroot']
+    paths: ['research/r1/e5_*.py','.github/workflows/research-r1-e5.yml']
+permissions:
+  contents: read
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        group: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify unchanged native EUV models
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p generation-evidence
+          git diff --exit-code 00375be72c91a86f9b0b10625e3e4e8f72d397ba -- core devices scenarios config sim.py
+          git rev-parse HEAD | tee generation-evidence/revision.txt
+          python -m pip install 'numpy==2.2.6' 'scipy==1.15.3' 'h5py==3.13.0' 'pydantic==2.11.7' 'PyYAML==6.0.2' 2>&1 | tee generation-evidence/install.log
+          python -m pip freeze > generation-evidence/pip-freeze.txt
+          ln -s "$PWD" "$RUNNER_TEMP/euv_sim"
+      - name: Native paired EUV generation
+        shell: bash
+        run: |
+          set -euo pipefail
+          PYTHONPATH="$RUNNER_TEMP" python research/r1/e5_generate.py ${{ matrix.group }} observable-data 2>&1 | tee generation-evidence/generation.log
+          cp observable-data/manifest.json generation-evidence/
+          find observable-data -type f -print0 | sort -z | xargs -0 sha256sum > generation-evidence/dataset.sha256
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r1-e5-evidence-${{ matrix.group }}
+          path: generation-evidence/
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: r1-e5-data-${{ matrix.group }}
+          path: observable-data/
+          if-no-files-found: error
+          retention-days: 14
+  compare:
+    needs: generate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: r1-e5-data-*
+          path: data
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Evaluate frozen grouped multi-root protocol
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          python -m pip install 'numpy==2.2.6' 'scipy==1.15.3' 'scikit-learn==1.6.1' 2>&1 | tee results/install.log
+          python -m pip freeze > results/pip-freeze.txt
+          python research/r1/e5_evaluate.py data results 2>&1 | tee results/run.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r1-e5-comparison
+          path: results/
+          if-no-files-found: error
+          retention-days: 14
