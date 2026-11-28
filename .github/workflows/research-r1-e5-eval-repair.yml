@@ -1,0 +1,43 @@
+name: R1 E5 evaluation-only causal observation repair
+on:
+  push:
+    branches: ['research/r1-e5-eval-repair']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: r1-e5-data-*
+          run-id: 46112011508
+          github-token: ${{ github.token }}
+          path: data
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Reuse identical verified trajectory artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          python -m pip install 'numpy==2.2.6' 'scipy==1.15.3' 'scikit-learn==1.6.1' 2>&1 | tee results/install.log
+          python -m pip freeze > results/pip-freeze.txt
+          python research/r1/e5_evaluate_repair.py data results 2>&1 | tee results/run.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r1-e5-repaired-comparison
+          path: results/
+          if-no-files-found: error
+          retention-days: 14
