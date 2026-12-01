@@ -64,8 +64,13 @@ def test_scheduler_progress_hook_is_opt_in_and_cooperative_stop_is_macro_bounded
         def slow_step(self, t, dt):
             pass
 
+    class Bus:
+        def snapshot(self):
+            return {"TEST_SIGNAL": {"value": 3.0, "unit": "Pa",
+                                    "time_ns": 100, "quality": 0,
+                                    "usable": True}}
     ctx = SimpleNamespace(
-        env=Env(), archiver=None, t=0.0, bus=object(), log=[], state={}
+        env=Env(), archiver=None, t=0.0, bus=Bus(), log=[], state={}
     )
     scheduler = Scheduler(ctx, object(), [Device()], dt_macro=0.1, t_end=1.0)
     updates = []
@@ -83,3 +88,25 @@ def test_scheduler_progress_hook_is_opt_in_and_cooperative_stop_is_macro_bounded
     assert scheduler.stopped is True
     assert scheduler.t == pytest.approx(0.1)
     assert updates[-1]["progress"] == pytest.approx(0.1)
+    assert updates[-1]["signals"]["TEST_SIGNAL"]["value"] == 3.0
+    assert updates[-1]["alarms_count"] == 0
+    assert updates[-1]["new_alarms"] == []
+
+
+def test_bus_snapshot_preserves_sample_metadata_without_exposing_mutable_store():
+    from euv_sim.core.signals import Bus, Direction, Port
+    from euv_sim.core.units import Quality, Sample
+
+    bus = Bus()
+    bus.register_producer("LE-TEST", Port("PRESSURE", Direction.OUT, unit="Pa"))
+    bus.write("PRESSURE", Sample(value=12.5, unit="Pa", time_ns=123,
+                                 quality=Quality.DEGRADED))
+    snapshot = bus.snapshot()
+
+    assert snapshot["PRESSURE"]["value"] == 12.5
+    assert snapshot["PRESSURE"]["unit"] == "Pa"
+    assert snapshot["PRESSURE"]["time_ns"] == 123
+    assert snapshot["PRESSURE"]["quality"] == int(Quality.DEGRADED)
+    assert snapshot["PRESSURE"]["usable"] is True
+    snapshot["PRESSURE"]["value"] = -1
+    assert bus.value("PRESSURE") == 12.5
