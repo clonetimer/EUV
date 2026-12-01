@@ -62,7 +62,9 @@ def test_scheduler_progress_hook_is_opt_in_and_cooperative_stop_is_macro_bounded
         def initialize(self):
             pass
         def slow_step(self, t, dt):
-            pass
+            ctx.log.append({"time_s": t + dt, "le_id": "LE-TEST",
+                            "severity": 2, "code": "TEST-ALARM",
+                            "message": "observer test", "drop_id": None})
 
     class Bus:
         def snapshot(self):
@@ -89,8 +91,8 @@ def test_scheduler_progress_hook_is_opt_in_and_cooperative_stop_is_macro_bounded
     assert scheduler.t == pytest.approx(0.1)
     assert updates[-1]["progress"] == pytest.approx(0.1)
     assert updates[-1]["signals"]["TEST_SIGNAL"]["value"] == 3.0
-    assert updates[-1]["alarms_count"] == 0
-    assert updates[-1]["new_alarms"] == []
+    assert updates[-1]["alarms_count"] == 1
+    assert updates[-1]["new_alarms"][0]["code"] == "TEST-ALARM"
 
 
 def test_bus_snapshot_preserves_sample_metadata_without_exposing_mutable_store():
