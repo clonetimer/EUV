@@ -14,6 +14,7 @@ from ..config.defaults import default_params
 from ..devices import DEVICE_CLASSES
 from ..devices.signals_catalog import _SPEC as SIGNAL_SPEC
 from ..scenarios import REGISTRY
+from .fault_effects import get_fault_effects
 
 
 _DEVICE_LABELS = {
@@ -70,6 +71,7 @@ def list_scenarios() -> list[dict]:
                 for f in scenario.faults
             ],
             "has_acceptance": scenario.accept is not None,
+            "effect_checks": get_fault_effects(name),
         })
     return result
 
