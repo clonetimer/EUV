@@ -102,3 +102,12 @@ def test_drop_pair_selection_triggers_archived_baseline_fault_chain_comparison()
     assert "loadDropPropagation(seed,Number(id))" in html
     assert "/api/experiments/" in html
     assert "first_observed_difference" in html
+
+
+def test_fault_propagation_view_labels_process_order_and_multi_drop_distribution():
+    page = Path(__file__).parents[1] / "workbench" / "static" / "index.html"
+    html = page.read_text(encoding="utf-8")
+    assert "工艺顺序上的观测证据路径（非因果结论）" in html
+    assert "paired_delta_mean" in html
+    assert "paired_delta_stdev" in html
+    assert "changed_fraction" in html
