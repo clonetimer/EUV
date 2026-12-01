@@ -7,6 +7,7 @@ producers to consumers and records the latest sample of every signal.
 """
 from __future__ import annotations
 
+import copy
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Dict, List, Optional
@@ -103,7 +104,7 @@ class Bus:
         result: Dict[str, dict] = {}
         for name, sample in self._latest.items():
             result[name] = {
-                "value": sample.value,
+                "value": copy.deepcopy(sample.value),
                 "unit": sample.unit,
                 "frame": sample.frame,
                 "time_ns": int(sample.time_ns),
