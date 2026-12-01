@@ -3,7 +3,7 @@ import h5py
 import numpy as np
 import pytest
 
-from euv_sim.workbench.replay import list_history, read_replay
+from euv_sim.workbench.replay import list_history, read_replay, read_drop_chain
 
 
 def _write_archive(root, run_id):
@@ -29,6 +29,18 @@ def _write_archive(root, run_id):
         pulse = pulses.create_group("7")
         state = pulse.create_group("droplet_state")
         state.create_dataset("t_spawn", data=0.5)
+        state.create_dataset("d", data=25e-6)
+        state.create_dataset("v", data=70.0)
+        pre = pulse.create_group("pre_pulse")
+        pre.create_dataset("energy", data=0.4)
+        plasma = pulse.create_group("euv_source")
+        plasma.create_dataset("ce", data=0.03)
+        collector = pulse.create_group("collector_if")
+        collector.create_dataset("E_IF", data=0.01)
+        measurements = pulse.create_group("measurements")
+        measurements.create_dataset("E", data=0.009)
+        quality = pulse.create_group("quality_flags")
+        quality.create_dataset("fired", data=1)
         alarms_dtype = np.dtype([("time_s", "f8"), ("le_id", "S8"),
                                  ("severity", "i2"), ("code", "S16"),
                                  ("drop_id", "i8")])
@@ -78,3 +90,26 @@ def test_replay_clamps_cursor_and_rejects_path_traversal(tmp_path):
         read_replay(tmp_path, "../outside")
     with pytest.raises(FileNotFoundError):
         read_replay(tmp_path, "c" * 32)
+
+
+def test_read_drop_chain_returns_archived_process_stages_and_related_events(tmp_path):
+    run_id = "d" * 32
+    _write_archive(tmp_path, run_id)
+    result = read_drop_chain(tmp_path, run_id, 7)
+    assert result["drop_id"] == 7
+    assert result["t_spawn"] == pytest.approx(0.5)
+    stages = {item["section"]: item for item in result["chain"]}
+    assert stages["droplet_state"]["data"]["d"] == pytest.approx(25e-6)
+    assert stages["pre_pulse"]["data"]["energy"] == pytest.approx(0.4)
+    assert stages["euv_source"]["data"]["ce"] == pytest.approx(0.03)
+    assert stages["collector_if"]["data"]["E_IF"] == pytest.approx(0.01)
+    assert stages["measurements"]["data"]["E"] == pytest.approx(0.009)
+    assert result["events"][0]["kind"] == "drop.spawn"
+    assert result["alarms"][0]["code"] == "VAC-WARN"
+
+
+def test_read_drop_chain_rejects_unknown_drop_id(tmp_path):
+    run_id = "e" * 32
+    _write_archive(tmp_path, run_id)
+    with pytest.raises(KeyError, match="DROP_ID"):
+        read_drop_chain(tmp_path, run_id, 999)
