@@ -235,3 +235,90 @@ def read_drop_chain(root: str | Path, run_id: str, drop_id: int) -> dict:
                 "该记录按仿真调度链归档，不代表所有设备均有独立的逐滴物理模型",
             ],
         }
+
+_CHAIN_SECTIONS = [
+    ("液滴生成与状态", "LE-01", "droplet_state"),
+    ("液滴测量", "LE-02", "droplet_metrology"),
+    ("预脉冲作用", "LE-03", "pre_pulse"),
+    ("靶状态", "LE-06", "target_state"),
+    ("主脉冲作用", "LE-04", "main_pulse"),
+    ("等离子体与EUV辐射", "LE-07", "euv_source"),
+    ("收集与中间焦点", "LE-08", "collector_if"),
+    ("EUV计量", "LE-11", "measurements"),
+    ("液滴质量标记", "LE-01", "quality_flags"),
+]
+
+
+def compare_drop_chain_archives(
+    baseline_archive: str | Path,
+    fault_archive: str | Path,
+    drop_id: int,
+    tolerance: float = 1e-12,
+) -> dict:
+    """Compare one DROP_ID's archived process-chain fields across two HDF5 runs.
+
+    Only fields present in both archives are compared. This is descriptive
+    propagation evidence, not a causal attribution or acceptance verdict.
+    """
+    if isinstance(drop_id, bool) or int(drop_id) < 0:
+        raise ValueError("drop_id must be a non-negative integer")
+
+    def load(path):
+        with h5py.File(path, "r") as f:
+            key = f"pulses/{int(drop_id)}"
+            if key not in f:
+                raise KeyError(f"DROP_ID {drop_id} not found")
+            sections = {}
+            for section in f[key]:
+                node = f[key][section]
+                fields = {name: _decode(np.asarray(value)) for name, value in node.items()}
+                fields.update({name: _decode(value) for name, value in node.attrs.items()})
+                sections[section] = fields
+            spawn = sections.get("droplet_state", {}).get("t_spawn")
+            return sections, spawn
+
+    baseline, baseline_spawn = load(baseline_archive)
+    fault, fault_spawn = load(fault_archive)
+    stages = []
+    first_difference = None
+    for label, le_id, section in _CHAIN_SECTIONS:
+        bfields, ffields = baseline.get(section, {}), fault.get(section, {})
+        fields = []
+        for name in sorted(set(bfields) & set(ffields)):
+            bv, fv = bfields[name], ffields[name]
+            comparable = (
+                isinstance(bv, (int, float)) and not isinstance(bv, bool)
+                and isinstance(fv, (int, float)) and not isinstance(fv, bool)
+                and math.isfinite(float(bv)) and math.isfinite(float(fv))
+            )
+            if comparable:
+                delta = float(fv) - float(bv)
+                changed = abs(delta) > tolerance
+                fields.append({
+                    "field": name, "baseline": float(bv), "fault": float(fv),
+                    "delta": delta, "changed": changed,
+                })
+                if changed and first_difference is None:
+                    first_difference = {"stage": label, "le_id": le_id, "field": name}
+            elif bv != fv:
+                fields.append({"field": name, "baseline": bv, "fault": fv,
+                               "delta": None, "changed": True, "comparable": False})
+                if first_difference is None:
+                    first_difference = {"stage": label, "le_id": le_id, "field": name}
+        stages.append({
+            "stage": label, "le_id": le_id,
+            "available_baseline": bool(bfields), "available_fault": bool(ffields),
+            "fields": fields,
+            "status": "comparable" if bfields and ffields else "missing_stage_data",
+        })
+    return {
+        "drop_id": int(drop_id),
+        "baseline_t_spawn": baseline_spawn, "fault_t_spawn": fault_spawn,
+        "stages": stages, "first_observed_difference": first_difference,
+        "interpretation": "descriptive_propagation_evidence",
+        "limitations": [
+            "只比较两个HDF5中同一DROP_ID且同名的已归档字段",
+            "首次观测差异不等同于因果起点，受模型耦合、采样和归档字段范围限制",
+            "缺失阶段不进行插值或推断",
+        ],
+    }
