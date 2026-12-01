@@ -14,6 +14,7 @@ from dataclasses import replace
 from typing import Any
 
 from ..scenarios import REGISTRY
+from ..core.scheduler import FaultBus
 from .fault_effects import get_fault_effects
 from .service import execute_run, prepare_run
 
@@ -67,7 +68,6 @@ def run_fault_comparison(
     if not scenario.faults:
         raise ValueError(f"{scenario_name} 没有登记故障注入")
     checks = get_fault_effects(scenario_name)
-    baseline_scenario = replace(copy.deepcopy(scenario), faults=[])
 
     baseline_rows: list[dict] = []
     fault_rows: list[dict] = []
@@ -77,7 +77,8 @@ def run_fault_comparison(
         execution_mode=execution_mode,
     )
     # Replace the scenario faults only in this comparison baseline.
-    baseline_bundle.ctx.faults = type(baseline_bundle.ctx.faults)([])
+    baseline_bundle.ctx.faults = FaultBus()
+    baseline_bundle.sched.faults = baseline_bundle.ctx.faults
     baseline_result = execute_run(baseline_bundle, baseline_obj)
 
     fault_bundle, fault_obj = prepare_run(
