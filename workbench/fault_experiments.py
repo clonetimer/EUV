@@ -20,6 +20,8 @@ from .service import execute_run, prepare_run
 
 
 def _collecting_callback(rows: list[dict]):
+    seen: set[tuple[str, int]] = set()
+
     def observe(update: dict) -> None:
         t = float(update.get("sim_time_s", 0.0))
         for name, sample in update.get("signals", {}).items():
@@ -29,9 +31,14 @@ def _collecting_callback(rows: list[dict]):
             value = float(value)
             if not math.isfinite(value):
                 continue
+            time_ns = int(sample.get("time_ns", int(t * 1e9)))
+            identity = (name, time_ns)
+            if identity in seen:
+                continue
+            seen.add(identity)
             rows.append({
                 "signal": name,
-                "time_s": float(sample.get("time_ns", int(t * 1e9))) / 1e9,
+                "time_s": time_ns / 1e9,
                 "value": value,
                 "quality": int(sample.get("quality", 0)),
                 "usable": bool(sample.get("usable", True)),
