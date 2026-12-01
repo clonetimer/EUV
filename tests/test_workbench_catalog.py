@@ -238,3 +238,27 @@ def test_prepare_run_rejects_unknown_execution_mode():
 
     with pytest.raises(ValueError, match="execution_mode"):
         prepare_run("SCN-002", execution_mode="turbo")
+
+
+
+def test_scheduler_external_stop_check_is_applied_before_next_macro_step():
+    from types import SimpleNamespace
+    from euv_sim.core.scheduler import Scheduler
+
+    class Env:
+        def step(self, dt):
+            raise AssertionError("must not advance after stop request")
+
+    class Device:
+        le_id = "LE-TEST"
+        def initialize(self):
+            pass
+        def slow_step(self, t, dt):
+            pass
+
+    ctx = SimpleNamespace(env=Env(), archiver=None, t=0.0, bus=object(), log=[], state={})
+    scheduler = Scheduler(ctx, object(), [Device()], dt_macro=0.1, t_end=1.0)
+    scheduler.set_stop_check(lambda: True)
+    scheduler.run()
+    assert scheduler.stopped is True
+    assert scheduler.t == pytest.approx(0.0)
