@@ -158,3 +158,79 @@ def read_replay(root: str | Path, run_id: str, time_s: float | None = None) -> d
             "alarms": alarms,
             "balances": balances,
         }
+
+
+
+def read_drop_chain(root: str | Path, run_id: str, drop_id: int) -> dict:
+    """Read one archived DROP_ID through the native LPP process-chain sections."""
+    archive = _run_file(root, run_id)
+    if isinstance(drop_id, bool) or int(drop_id) < 0:
+        raise ValueError("drop_id must be a non-negative integer")
+    with h5py.File(archive, "r") as f:
+        path = f"pulses/{int(drop_id)}"
+        if path not in f:
+            raise KeyError(f"DROP_ID {drop_id} not found")
+        group = f[path]
+        sections = {}
+        for section in group:
+            fields = {}
+            node = group[section]
+            for key, value in node.items():
+                fields[key] = _decode(np.asarray(value))
+            fields.update({key: _decode(value) for key, value in node.attrs.items()})
+            sections[section] = fields
+
+        spawn = sections.get("droplet_state", {}).get("t_spawn")
+        event_rows = []
+        if "time/events" in f:
+            for row in f["time/events"]:
+                if int(row["drop_id"]) == int(drop_id):
+                    event_rows.append({
+                        "time_s": float(row["t_ns"]) / 1e9,
+                        "sequence": int(row["seq"]),
+                        "kind": _decode(row["kind"]),
+                    })
+        alarms = []
+        if "alarms" in f:
+            for row in f["alarms"]:
+                if int(row["drop_id"]) == int(drop_id):
+                    alarms.append({
+                        "time_s": float(row["time_s"]),
+                        "le_id": _decode(row["le_id"]),
+                        "severity": int(row["severity"]),
+                        "code": _decode(row["code"]),
+                    })
+
+        stages = [
+            {"stage": "液滴生成与状态", "le_id": "LE-01", "section": "droplet_state"},
+            {"stage": "预脉冲作用", "le_id": "LE-03", "section": "pre_pulse"},
+            {"stage": "靶状态", "le_id": "LE-06", "section": "target_state"},
+            {"stage": "主脉冲作用", "le_id": "LE-04", "section": "main_pulse"},
+            {"stage": "等离子体与EUV辐射", "le_id": "LE-07", "section": "euv_source"},
+            {"stage": "收集与中间焦点", "le_id": "LE-08", "section": "collector_if"},
+            {"stage": "EUV计量", "le_id": "LE-11", "section": "measurements"},
+            {"stage": "数据质量", "le_id": "LE-02", "section": "quality_flags"},
+        ]
+        chain = []
+        for item in stages:
+            data = sections.get(item["section"], {})
+            chain.append({
+                "stage": item["stage"], "le_id": item["le_id"],
+                "section": item["section"], "available": bool(data),
+                "data": data,
+            })
+        metadata = {
+            key: _decode(value)
+            for key, value in (dict(f["run_metadata"].attrs).items()
+                               if "run_metadata" in f else [])
+        }
+        return {
+            "run_id": run_id, "drop_id": int(drop_id),
+            "t_spawn": _decode(spawn), "metadata": metadata,
+            "chain": chain, "events": event_rows, "alarms": alarms,
+            "interpretation": "archived_per_drop_record",
+            "limitations": [
+                "仅展示 HDF5 已归档的逐滴字段和事件，不补造缺失环节数据",
+                "该记录按仿真调度链归档，不代表所有设备均有独立的逐滴物理模型",
+            ],
+        }
