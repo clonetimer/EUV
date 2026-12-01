@@ -74,3 +74,14 @@ def test_workbench_replay_exposes_drop_id_chain_selector_and_stage_view():
     assert 'id="dropChainView"' in html
     assert "/drops/" in html
     assert "loadDropChain" in html
+
+
+def test_drop_pair_viewer_keeps_fault_code_and_values_separate():
+    page = Path(__file__).parents[1] / "workbench" / "static" / "index.html"
+    html = page.read_text(encoding="utf-8")
+    assert "fault_code:row.fault_code" in html
+    assert "baseline_value:p.baseline" in html
+    assert "fault_value:p.fault" in html
+    assert "p.fault_code" in html
+    assert "p.baseline_value" in html
+    assert "p.fault_value" in html
