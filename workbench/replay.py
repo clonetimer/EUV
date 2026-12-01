@@ -1,0 +1,144 @@
+"""Read-only HDF5 history and time-cursor replay for workbench runs."""
+from __future__ import annotations
+
+import re
+from pathlib import Path
+from typing import Any
+
+import h5py
+import numpy as np
+
+
+_RUN_ID = re.compile(r"^[0-9a-f]{32}$")
+
+
+def _run_file(root: str | Path, run_id: str) -> Path:
+    if not _RUN_ID.fullmatch(run_id):
+        raise ValueError("invalid run_id")
+    base = Path(root).resolve()
+    target = (base / run_id / "result.h5").resolve()
+    if base not in target.parents:
+        raise ValueError("run path escapes output root")
+    if not target.is_file():
+        raise FileNotFoundError(f"run archive not found: {run_id}")
+    return target
+
+
+def _decode(value: Any) -> Any:
+    if isinstance(value, bytes):
+        return value.decode("utf-8", errors="replace").rstrip("\x00")
+    if isinstance(value, np.generic):
+        return _decode(value.item())
+    if isinstance(value, np.ndarray):
+        return [_decode(item) for item in value.tolist()]
+    if isinstance(value, (list, tuple)):
+        return [_decode(item) for item in value]
+    return value
+
+
+def list_history(root: str | Path) -> list[dict]:
+    base = Path(root).resolve()
+    if not base.exists():
+        return []
+    rows = []
+    for folder in base.iterdir():
+        if not folder.is_dir() or not _RUN_ID.fullmatch(folder.name):
+            continue
+        archive = folder / "result.h5"
+        if not archive.is_file():
+            continue
+        try:
+            with h5py.File(archive, "r") as f:
+                attrs = dict(f.get("run_metadata", {}).attrs) if "run_metadata" in f else {}
+                events = f.get("time/events")
+                slow = f.get("time/slow")
+                rows.append({
+                    "run_id": folder.name,
+                    "scenario": _decode(attrs.get("scenario", "unknown")),
+                    "execution_mode": _decode(attrs.get("execution_mode", "unknown")),
+                    "t_end_s": float(attrs.get("t_end_s", 0.0)),
+                    "event_count": int(len(events)) if events is not None else 0,
+                    "slow_samples": int(len(slow)) if slow is not None else 0,
+                    "archive_bytes": archive.stat().st_size,
+                })
+        except (OSError, ValueError):
+            continue
+    return sorted(rows, key=lambda row: row["run_id"], reverse=True)
+
+
+def read_replay(root: str | Path, run_id: str, time_s: float | None = None) -> dict:
+    archive = _run_file(root, run_id)
+    with h5py.File(archive, "r") as f:
+        metadata = {
+            key: _decode(value)
+            for key, value in (dict(f["run_metadata"].attrs).items()
+                               if "run_metadata" in f else [])
+        }
+        slow_t = np.asarray(f["time/slow"], dtype=float) if "time/slow" in f else np.asarray([])
+        end = float(slow_t[-1]) if len(slow_t) else float(metadata.get("t_end_s", 0.0))
+        cursor = end if time_s is None else min(max(float(time_s), 0.0), end)
+        slow_index = int(np.searchsorted(slow_t, cursor, side="right") - 1) if len(slow_t) else -1
+        signals = {}
+        if "devices/slow" in f and slow_index >= 0:
+            group = f["devices/slow"]
+            for name, dataset in group.items():
+                if len(dataset) > slow_index:
+                    signals[name] = {
+                        "value": _decode(dataset[slow_index]),
+                        "time_s": float(slow_t[slow_index]),
+                    }
+        events = []
+        if "time/events" in f:
+            for row in f["time/events"]:
+                event_time = float(row["t_ns"]) / 1e9
+                if event_time <= cursor:
+                    events.append({
+                        "time_s": event_time,
+                        "sequence": int(row["seq"]),
+                        "drop_id": int(row["drop_id"]),
+                        "kind": _decode(row["kind"]),
+                    })
+        pulses = []
+        if "pulses" in f:
+            for drop_id in f["pulses"]:
+                g = f["pulses"][drop_id]
+                record = {"drop_id": int(drop_id)}
+                for section in g:
+                    record[section] = {}
+                    for key, ds in g[section].items():
+                        value = _decode(np.asarray(ds))
+                        record[section][key] = value
+                if record.get("droplet_state", {}).get("t_spawn", 0) <= cursor:
+                    pulses.append(record)
+        alarms = []
+        if "alarms" in f:
+            for row in f["alarms"]:
+                alarm_time = float(row["time_s"])
+                if alarm_time <= cursor:
+                    alarms.append({
+                        "time_s": alarm_time,
+                        "le_id": _decode(row["le_id"]),
+                        "severity": int(row["severity"]),
+                        "code": _decode(row["code"]),
+                        "drop_id": int(row["drop_id"]),
+                    })
+        balances = {}
+        for name in ("energy_balance", "mass_balance"):
+            if name in f:
+                ds = f[name]
+                names = _decode(ds.attrs.get("names", []))
+                values = np.asarray(ds, dtype=float).tolist()
+                balances[name] = dict(zip(names, values))
+        return {
+            "run_id": run_id,
+            "metadata": metadata,
+            "cursor_time_s": cursor,
+            "end_time_s": end,
+            "progress": cursor / end if end > 0 else 1.0,
+            "slow_sample_index": slow_index,
+            "signals": signals,
+            "events": events,
+            "pulses": pulses,
+            "alarms": alarms,
+            "balances": balances,
+        }
