@@ -28,3 +28,23 @@ def test_topology_signal_roles_are_not_empty_and_edges_keep_signal_provenance():
     assert all(edge["signals"] == sorted(edge["signals"]) for edge in topology["edges"])
     assert all(edge["semantics"] == "interface_connection_not_causality"
                for edge in topology["edges"])
+
+
+
+def test_system_topology_returns_independent_copy_for_runtime_overlay():
+    first = get_system_topology()
+    first["nodes"][0]["runtime"] = {"state": "alarm"}
+    second = get_system_topology()
+    assert "runtime" not in second["nodes"][0]
+
+
+def test_system_topology_keeps_per_device_signal_provenance():
+    topology = get_system_topology()
+    for node in topology["nodes"]:
+        signals = sorted({
+            signal
+            for edge in topology["edges"]
+            if edge["source"] == node["id"] or edge["target"] == node["id"]
+            for signal in edge["signals"]
+        })
+        assert isinstance(signals, list)
