@@ -1,0 +1,159 @@
+"""Minimal standard-library HTTP server for the EUV workbench prototype.
+
+Run with: python -m euv_sim.workbench.server
+The API is intentionally small and local-first; it does not expose arbitrary
+Python execution, filesystem paths, or free-form fault construction.
+"""
+from __future__ import annotations
+
+import json
+import os
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlparse
+
+from .catalog import list_devices, list_parameters, list_scenarios, list_signals
+from .worker import LocalRunManager
+
+
+class WorkbenchState:
+    def __init__(self, output_root: str = "runs"):
+        self.manager = LocalRunManager(output_root=output_root, max_workers=1)
+        self.runs: dict[str, dict] = {}
+        self.lock = threading.Lock()
+
+    def start(self, request: dict) -> str:
+        scenario = request.get("scenario_name")
+        overrides = request.get("parameter_overrides", {})
+        if not isinstance(scenario, str):
+            raise ValueError("scenario_name 必须是字符串")
+        if not isinstance(overrides, dict):
+            raise ValueError("parameter_overrides 必须是对象")
+        run_id = self.manager.start(scenario, overrides)
+        with self.lock:
+            self.runs[run_id] = {
+                "run_id": run_id, "scenario": scenario, "status": "starting",
+                "progress": None, "signals": {}, "alarms": [], "result": None,
+                "error": None, "events": [],
+            }
+        return run_id
+
+    def get(self, run_id: str) -> dict:
+        with self.lock:
+            if run_id not in self.runs:
+                raise KeyError(run_id)
+        messages = self.manager.poll(run_id)
+        with self.lock:
+            state = self.runs[run_id]
+            for message in messages:
+                kind = message.get("type")
+                if kind == "progress":
+                    data = message.get("data", {})
+                    state["progress"] = data
+                    state["signals"] = data.get("signals", state["signals"])
+                    state["alarms"].extend(data.get("new_alarms", []))
+                    state["status"] = data.get("phase", state["status"])
+                elif kind == "result":
+                    state["result"] = message.get("data")
+                    state["status"] = message.get("data", {}).get(
+                        "simulation_status", "completed"
+                    )
+                elif kind == "error":
+                    state["error"] = message.get("error")
+                    state["traceback"] = message.get("traceback")
+                    state["status"] = "failed"
+            state["process"] = self.manager.status(run_id)
+            return json.loads(json.dumps(state, default=str))
+
+    def stop(self, run_id: str) -> None:
+        with self.lock:
+            if run_id not in self.runs:
+                raise KeyError(run_id)
+        self.manager.request_stop(run_id)
+
+
+class Handler(BaseHTTPRequestHandler):
+    state: WorkbenchState
+
+    def _send(self, status: int, payload, content_type="application/json; charset=utf-8"):
+        body = payload if isinstance(payload, bytes) else json.dumps(
+            payload, ensure_ascii=False, default=str
+        ).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        path = urlparse(self.path).path
+        if path == "/":
+            index = Path(__file__).parent / "static" / "index.html"
+            self._send(200, index.read_bytes(), "text/html; charset=utf-8")
+            return
+        if path == "/api/catalog":
+            self._send(200, {
+                "devices": list_devices(), "scenarios": list_scenarios(),
+                "parameters": list_parameters(), "signals": list_signals(),
+            })
+            return
+        if path.startswith("/api/runs/"):
+            run_id = path.rsplit("/", 1)[-1]
+            try:
+                self._send(200, self.state.get(run_id))
+            except KeyError:
+                self._send(404, {"error": "run_id 不存在"})
+            return
+        self._send(404, {"error": "not found"})
+
+    def do_POST(self):
+        path = urlparse(self.path).path
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if length > 1_000_000:
+                self._send(413, {"error": "request too large"})
+                return
+            body = self.rfile.read(length) if length else b"{}"
+            payload = json.loads(body.decode("utf-8"))
+            if path == "/api/runs":
+                run_id = self.state.start(payload)
+                self._send(202, {"run_id": run_id, "status": "starting"})
+                return
+            if path.startswith("/api/runs/") and path.endswith("/stop"):
+                run_id = path.split("/")[-2]
+                self.state.stop(run_id)
+                self._send(202, {"run_id": run_id, "status": "stop_requested"})
+                return
+            self._send(404, {"error": "not found"})
+        except (ValueError, json.JSONDecodeError) as exc:
+            self._send(400, {"error": str(exc)})
+        except RuntimeError as exc:
+            self._send(409, {"error": str(exc)})
+        except KeyError:
+            self._send(404, {"error": "run_id 不存在"})
+
+    def log_message(self, fmt, *args):
+        # Keep the local workbench console readable; HTTP access logs omitted.
+        return
+
+
+def main():
+    host = os.environ.get("EUV_WORKBENCH_HOST", "127.0.0.1")
+    port = int(os.environ.get("EUV_WORKBENCH_PORT", "8765"))
+    output_root = os.environ.get("EUV_WORKBENCH_RUNS", "runs")
+    state = WorkbenchState(output_root=output_root)
+    handler = type("EUVWorkbenchHandler", (Handler,), {"state": state})
+    server = ThreadingHTTPServer((host, port), handler)
+    print(f"EUV Workbench: http://{host}:{port}")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+
+
+if __name__ == "__main__":
+    main()
