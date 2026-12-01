@@ -69,3 +69,14 @@ def test_scn003_per_drop_diameter_pairs_preserve_dispersion_evidence():
     assert row["matched_drop_ids"] > 10
     assert row["baseline"]["stdev"] is not None
     assert row["fault"]["stdev"] > row["baseline"]["stdev"]
+
+
+def test_drop_id_pairs_include_multi_drop_effect_distribution():
+    from euv_sim.workbench.fault_experiments import run_fault_comparison
+    result = run_fault_comparison("SCN-005")
+    row = next(x for x in result["drop_comparisons"] if x["fault_code"] == "PL-F01" and x["signal"] == "EUV_CE")
+    assert row["matched_drop_ids"] > 10
+    assert row["paired_delta_mean"] is not None
+    assert row["paired_delta_stdev"] is not None
+    assert row["paired_delta_min"] <= row["paired_delta_median"] <= row["paired_delta_max"]
+    assert 0.0 <= row["changed_fraction"] <= 1.0
