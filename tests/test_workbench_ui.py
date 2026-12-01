@@ -111,3 +111,13 @@ def test_fault_propagation_view_labels_process_order_and_multi_drop_distribution
     assert "paired_delta_mean" in html
     assert "paired_delta_stdev" in html
     assert "changed_fraction" in html
+
+
+def test_experiment_report_export_includes_reproducibility_and_limitations():
+    page = Path(__file__).parents[1] / "workbench" / "static" / "index.html"
+    html = page.read_text(encoding="utf-8")
+    assert "导出实验报告 Markdown" in html
+    assert "随机种子" in html
+    assert "Baseline median" in html
+    assert "DROP_ID 配对和工艺顺序差异不单独证明因果关系" in html
+    assert "result.limitations" in html
