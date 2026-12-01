@@ -221,3 +221,20 @@ def test_scheduler_rejects_nonpositive_realtime_speed():
     ctx = SimpleNamespace(env=Env(), archiver=None, t=0.0, bus=object(), log=[], state={})
     with pytest.raises(ValueError, match="realtime_speed"):
         Scheduler(ctx, object(), [Device()], realtime=True, realtime_speed=0)
+
+
+
+def test_prepare_run_exposes_selected_realtime_mode_to_scheduler_and_archive():
+    from euv_sim.workbench.service import prepare_run
+
+    bundle, scenario = prepare_run("SCN-002", execution_mode="realtime")
+    assert bundle.sched.realtime is True
+    assert bundle.sched.realtime_speed == pytest.approx(1.0)
+    assert bundle.archiver.run_metadata["execution_mode"] == "realtime"
+
+
+def test_prepare_run_rejects_unknown_execution_mode():
+    from euv_sim.workbench.service import prepare_run
+
+    with pytest.raises(ValueError, match="execution_mode"):
+        prepare_run("SCN-002", execution_mode="turbo")
