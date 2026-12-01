@@ -1,0 +1,71 @@
+"""System topology derived from the native ICD wiring.
+
+Edges are interface connections from ICD Link records, not inferred causal
+relationships. Categories describe signal role only.
+"""
+from __future__ import annotations
+
+from collections import defaultdict
+
+from ..config.defaults import default_params
+from ..devices import DEVICE_CLASSES
+from ..sim import build_sim
+from .catalog import _DEVICE_LABELS
+
+
+def _signal_role(signal: str, producer: str, consumers: list[str]) -> str:
+    name = signal.upper()
+    if (name.startswith(("MEAS_", "PRED_", "QUALITY_"))
+            or "QUALITY" in name):
+        return "measurement"
+    if (name.endswith(("_CMD", "_SP", "_PERMIT"))
+            or name in {"SOURCE_READY", "PERMIT_LASER", "INTERLOCK_WORD"}
+            or producer in {"LE-12", "LE-13"}
+            or any(le in {"LE-12", "LE-13"} for le in consumers)):
+        return "control"
+    return "physical"
+
+
+def get_system_topology() -> dict:
+    """Return all 14 LE nodes and device-pair edges resolved by ICD validation."""
+    bundle = build_sim(
+        t_end=0.02, dt_macro=0.02, seed=0,
+        params=default_params(), out_h5=None,
+        scenario_name="topology-introspection",
+    )
+    nodes = [
+        {
+            "id": cls.le_id,
+            "name": _DEVICE_LABELS.get(cls.le_id, cls.name),
+            "model_name": cls.name,
+            "fidelity": getattr(cls, "default_fidelity", "L1"),
+        }
+        for cls in DEVICE_CLASSES
+    ]
+    grouped: dict[tuple[str, str, str], list[str]] = defaultdict(list)
+    for link in bundle.links:
+        for consumer in link.consumers:
+            role = _signal_role(link.signal, link.producer, [consumer])
+            grouped[(link.producer, consumer, role)].append(link.signal)
+    edges = [
+        {
+            "id": f"{source}:{target}:{role}",
+            "source": source,
+            "target": target,
+            "role": role,
+            "signals": sorted(signals),
+            "evidence": "native_icd_link",
+            "semantics": "interface_connection_not_causality",
+        }
+        for (source, target, role), signals in sorted(grouped.items())
+    ]
+    return {
+        "nodes": nodes,
+        "edges": edges,
+        "semantics": "native_icd_interface_topology",
+        "limitations": [
+            "连线来自原生 ICD producer/consumer 契约，不表示因果关系或物理空间位置",
+            "信号角色是按接口名称和端点职责分类；不替代设备机理审查",
+            "仅展示已声明并通过 ICD validate 的连接",
+        ],
+    }
