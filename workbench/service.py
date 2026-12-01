@@ -74,9 +74,20 @@ def execute_run(bundle: SimBundle, scenario: Any) -> dict:
             acceptance = "failed"
             acceptance_message = str(exc)
 
+    controller = next((device for device in bundle.devices if device.le_id == "LE-12"), None)
+    controller_history = []
+    if controller is not None:
+        from ..devices.common import SourceState
+        controller_history = [
+            {"time_s": float(t), "state": int(state),
+             "state_name": SourceState.NAMES.get(int(state), str(state))}
+            for t, state in getattr(controller, "history", [])
+        ]
+
     return {
         "scenario": scenario.name,
         "simulation_status": "stopped" if bundle.sched.stopped else "completed",
+        "controller_state_history": controller_history,
         "acceptance_status": acceptance,
         "acceptance_message": acceptance_message,
         "sim_time_s": float(bundle.sched.t),
