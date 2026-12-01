@@ -25,4 +25,4 @@ jobs:
           ln -s "$GITHUB_WORKSPACE" "$RUNNER_TEMP/euv_sim"
           echo "PYTHONPATH=$RUNNER_TEMP" >> "$GITHUB_ENV"
       - name: Run workbench adapter and worker tests
-        run: python -m pytest -q tests/test_workbench_catalog.py tests/test_workbench_scenarios.py
+        run: python -m pytest -q tests/test_workbench_catalog.py tests/test_workbench_scenarios.py tests/test_workbench_worker.py
