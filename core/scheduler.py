@@ -14,6 +14,7 @@ dose update, exactly the dependency chain of manual figure 3.
 from __future__ import annotations
 
 import heapq
+import time
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
@@ -73,13 +74,18 @@ class FaultBus:
 # ---------------------------------------------------------------------------
 class Scheduler:
     def __init__(self, ctx: Context, icd: ICD, devices: Sequence[DeviceModel],
-                 dt_macro: float = 0.05, t_end: float = 1.0):
+                 dt_macro: float = 0.05, t_end: float = 1.0,
+                 realtime: bool = False, realtime_speed: float = 1.0):
         self.ctx = ctx
         self.icd = icd
         self.devices = list(devices)
         self.by_id: Dict[str, DeviceModel] = {d.le_id: d for d in devices}
         self.dt_macro = dt_macro
         self.t_end = t_end
+        if realtime_speed <= 0:
+            raise ValueError("realtime_speed must be > 0")
+        self.realtime = bool(realtime)
+        self.realtime_speed = float(realtime_speed)
         self.t = 0.0
         self._heap: List[Event] = []
         self._seq = 0
@@ -136,6 +142,7 @@ class Scheduler:
 
     def run(self) -> None:
         self.initialize()
+        wall_start = time.monotonic()
         self._notify_progress("started")
         # seed the droplet train (LE-01 schedules the first droplet)
         le01 = self.by_id.get("LE-01")
@@ -160,6 +167,11 @@ class Scheduler:
             if self.ctx.archiver is not None:
                 self.ctx.archiver.record_slow(self.t, self.ctx.bus)
             self._notify_progress("running")
+            if self.realtime:
+                target_elapsed = self.t / self.realtime_speed
+                remaining = target_elapsed - (time.monotonic() - wall_start)
+                if remaining > 0:
+                    time.sleep(remaining)
 
         self.stopped = self.stop_requested and self.t < self.t_end
         self.ctx.t = self.t
