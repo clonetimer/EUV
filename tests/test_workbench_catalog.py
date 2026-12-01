@@ -1,0 +1,48 @@
+"""Regression tests for the framework-independent workbench catalog."""
+import math
+import pytest
+
+from euv_sim.workbench.catalog import (
+    list_devices, list_parameters, list_scenarios, list_signals,
+    validate_parameter_overrides,
+)
+
+
+def test_workbench_catalog_reflects_native_simulation():
+    devices = list_devices()
+    scenarios = list_scenarios()
+    signals = list_signals()
+    parameters = list_parameters()
+
+    assert len(devices) == 14
+    assert {d["le_id"] for d in devices} == {f"LE-{i:02d}" for i in range(1, 15)}
+    assert {s["name"] for s in scenarios} == {f"SCN-{i:03d}" for i in range(1, 13)}
+    assert len(signals) >= 50
+    assert parameters
+    assert all("unit" in p and "default" in p for p in parameters)
+
+
+def test_scenario_catalog_does_not_claim_fault_acceptance_that_does_not_exist():
+    scenarios = {s["name"]: s for s in list_scenarios()}
+    assert scenarios["SCN-001"]["has_acceptance"] is True
+    assert scenarios["SCN-002"]["has_acceptance"] is True
+    for index in range(3, 13):
+        assert scenarios[f"SCN-{index:03d}"]["category"] == "fault"
+        assert scenarios[f"SCN-{index:03d}"]["has_acceptance"] is False
+
+
+def test_parameter_override_validator_accepts_known_finite_values():
+    result = validate_parameter_overrides({"LE-01": {"f_drop_sp_Hz": 120.0}})
+    assert result == {"LE-01": {"f_drop_sp_Hz": 120.0}}
+
+
+@pytest.mark.parametrize("overrides", [
+    {"LE-99": {"anything": 1}},
+    {"LE-01": {"not_a_real_parameter": 1}},
+    {"LE-01": {"f_drop_sp_Hz": float("nan")}},
+    {"LE-01": {"f_drop_sp_Hz": float("inf")}},
+    {"LE-01": {"f_drop_sp_Hz": "fast"}},
+])
+def test_parameter_override_validator_rejects_unsafe_or_unknown_values(overrides):
+    with pytest.raises(ValueError):
+        validate_parameter_overrides(overrides)
