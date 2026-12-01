@@ -21,6 +21,7 @@ from .catalog import (
 from .worker import LocalRunManager
 from .replay import list_history, read_replay, read_drop_chain, compare_drop_chain_archives
 from .fault_experiments import run_fault_comparison, run_fault_multiseed
+from .topology import get_system_topology
 from ..scenarios import REGISTRY
 import uuid
 import tempfile
@@ -222,6 +223,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/api/history":
             self._send(200, {"runs": list_history(self.state.output_root)})
+            return
+        if path == "/api/topology":
+            self._send(200, get_system_topology())
             return
         if path.startswith("/api/history/") and "/drops/" in path:
             parts = path.strip("/").split("/")
