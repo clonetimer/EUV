@@ -256,3 +256,12 @@ R1 不重写 14 个逻辑设备，不改变 EUV-SRC-SIM-ICD-001，不引入新�
 - 新增 topology.nodes / topology.edges，将设备工艺顺序及观测变化字段结构化输出；边语义固定为 process_order_only_not_causality。
 - UI 将拓扑节点按工艺顺序串联展示，并标注各设备有差异的归档字段；不自动建立因果关系。
 - 新增拓扑节点/边契约测试。
+
+## 原生 ICD 系统设备拓扑（本轮）
+
+- Actions Run #379 通过：上一轮系统级工艺拓扑与报告导出代码通过当前 head CI。
+- 新增 `workbench.topology.get_system_topology()`，通过原生 `build_sim()` 完成 ICD validate，读取真实 Link 的 producer、consumers、signal、unit/update 元数据。
+- 拓扑包含 14 个 LE 节点，设备对之间按接口角色聚合为 physical/control/measurement 三类连接；每条边附带原生 ICD 信号清单及 native_icd_link 来源标记。
+- 新增 GET `/api/topology` 和工作台“系统设备连接拓扑”面板，按设备展示关联连接及信号清单。
+- 新增拓扑测试，验证 14 个节点、端点有效、边来自 ICD link 且语义不宣称因果。
+- 信号角色分类是接口语义分组；拓扑不表达设备几何布局、真实光路或因果关系。
