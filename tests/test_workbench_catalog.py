@@ -132,3 +132,14 @@ def test_prepare_run_rejects_unknown_scenario_before_building():
 
     with pytest.raises(ValueError, match="未知仿真场景"):
         prepare_run("SCN-999")
+
+
+
+def test_local_run_manager_rejects_invalid_worker_configuration_and_unknown_run():
+    from euv_sim.workbench.worker import LocalRunManager
+
+    with pytest.raises(ValueError):
+        LocalRunManager(max_workers=0)
+    manager = LocalRunManager(output_root="unused-test-runs")
+    with pytest.raises(KeyError, match="unknown run_id"):
+        manager.status("missing-run")
