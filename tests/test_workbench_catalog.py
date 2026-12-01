@@ -27,8 +27,14 @@ def test_scenario_catalog_does_not_claim_fault_acceptance_that_does_not_exist():
     assert scenarios["SCN-001"]["has_acceptance"] is True
     assert scenarios["SCN-002"]["has_acceptance"] is True
     for index in range(3, 13):
-        assert scenarios[f"SCN-{index:03d}"]["category"] == "fault"
-        assert scenarios[f"SCN-{index:03d}"]["has_acceptance"] is False
+        scenario = scenarios[f"SCN-{index:03d}"]
+        assert scenario["category"] == "fault"
+        assert scenario["has_acceptance"] is False
+        assert scenario["faults"]
+        for fault in scenario["faults"]:
+            assert fault["le_id"].startswith("LE-")
+            assert fault["code"]
+            assert fault["t_start_s"] < fault["t_end_s"]
 
 
 def test_parameter_override_validator_accepts_known_finite_values():
