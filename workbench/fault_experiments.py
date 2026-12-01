@@ -52,6 +52,7 @@ def _window_stats(rows: list[dict], signal: str, start: float, end: float) -> di
         "mean": statistics.fmean(values) if values else None,
         "min": min(values) if values else None,
         "max": max(values) if values else None,
+        "stdev": statistics.stdev(values) if len(values) > 1 else None,
     }
 
 
@@ -108,6 +109,7 @@ def run_fault_comparison(
                     "baseline": base_stats,
                     "fault": fault_stats,
                     "delta": delta,
+                    "stdev_delta": (fault_stats["stdev"] - base_stats["stdev"] if fault_stats["stdev"] is not None and base_stats["stdev"] is not None else None),
                     "relative_delta": relative,
                     "status": (
                         "comparable" if base_stats["count"] and fault_stats["count"]
