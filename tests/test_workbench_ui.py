@@ -121,3 +121,12 @@ def test_experiment_report_export_includes_reproducibility_and_limitations():
     assert "Baseline median" in html
     assert "DROP_ID 配对和工艺顺序差异不单独证明因果关系" in html
     assert "result.limitations" in html
+
+
+def test_workbench_exposes_native_icd_system_topology_panel():
+    page = Path(__file__).parents[1] / "workbench" / "static" / "index.html"
+    html = page.read_text(encoding="utf-8")
+    assert 'id="loadSystemTopology"' in html
+    assert 'id="systemTopology"' in html
+    assert 'api("/api/topology")' in html
+    assert "原生 ICD 拓扑" in html
