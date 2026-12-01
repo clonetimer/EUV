@@ -324,10 +324,25 @@ def compare_drop_chain_archives(
         }
         for index, stage in enumerate(stages)
     ]
+    topology = {
+        "semantics": "process_order_only_not_causality",
+        "nodes": [
+            {"id": stage["le_id"], "stage": stage["stage"],
+             "status": stage["status"], "changed_fields": stage["changed_fields"]}
+            for stage in propagation_path
+        ],
+        "edges": [
+            {"from": propagation_path[index]["le_id"],
+             "to": propagation_path[index + 1]["le_id"],
+             "semantics": "process_order_only_not_causality"}
+            for index in range(len(propagation_path) - 1)
+        ],
+    }
     return {
         "drop_id": int(drop_id),
         "baseline_t_spawn": baseline_spawn, "fault_t_spawn": fault_spawn,
         "stages": stages, "propagation_path": propagation_path,
+        "topology": topology,
         "first_observed_difference": first_difference,
         "interpretation": "descriptive_propagation_evidence",
         "limitations": [
