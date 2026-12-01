@@ -275,3 +275,11 @@ R1 不重写 14 个逻辑设备，不改变 EUV-SRC-SIM-ICD-001，不引入新�
 - 拓扑 UI 使用当前活动 run_id 加载节点状态，并区分 idle/running/fault_injection/alarm/completed。
 - 静态拓扑仍可不带 run_id 加载；实时状态仅是运行时状态叠加，不声称设备物理因果或真实设备遥测。
 - 新增拓扑角色完整性和 UI 实时状态契约测试。
+
+## 设备级遥测覆盖与拓扑刷新优化（本轮）
+
+- Run #411 的 Python 测试失败在 UI 契约断言：前端已将 `/api/topology` 改为可附加 `run_id`，测试仍要求旧的无参数调用；已更新断言。
+- 拓扑运行态现在按每个 LE 节点的 ICD 入/出接口信号集合，与本次运行 `progress.signals` 求交，分别报告接口信号数、已观测信号数、可用信号数和观测值。
+- 节点状态区分 alarm、fault_injection、telemetry_observed、telemetry_missing、running、completed、idle；全局任意信号存在不再被误当作所有设备均已观测。
+- 实时仿真刷新期间约每秒刷新拓扑状态；静态拓扑由缓存的 ICD 连接生成，API 每次返回独立副本，避免每秒重新构建仿真内核或运行态字段污染缓存。
+- 新增拓扑缓存隔离、设备信号来源和 UI 遥测覆盖契约测试。
