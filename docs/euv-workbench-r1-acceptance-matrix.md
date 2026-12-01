@@ -262,3 +262,15 @@
 | 边 | 仅表达既定工艺顺序，语义标记 process_order_only_not_causality |
 | 缺失数据 | 节点保留缺失状态，不补造观测值 |
 | 前端 | 按工艺顺序展示节点及可观测差异字段 |
+
+
+## 原生 ICD 系统拓扑验收
+
+| 项目 | 验收要求 |
+|---|---|
+| 节点覆盖 | 14 个 LE-01～LE-14 节点齐全 |
+| 连线来源 | 只读取 ICD validate 返回的 Link producer/consumer |
+| 接口证据 | 每条边包含 signal 名称列表和 native_icd_link 来源 |
+| 角色分类 | physical/control/measurement，分类规则透明且不解释为因果 |
+| API/UI | GET `/api/topology` 可供工作台拓扑面板加载 |
+| 安全边界 | 不将接口连接伪装成 CAD 空间位置或实际光线轨迹 |
