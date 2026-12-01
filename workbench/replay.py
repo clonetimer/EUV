@@ -32,7 +32,10 @@ def _decode(value: Any) -> Any:
     if isinstance(value, np.generic):
         return _decode(value.item())
     if isinstance(value, np.ndarray):
-        return [_decode(item) for item in value.tolist()]
+        items = value.tolist()
+        if isinstance(items, list):
+            return [_decode(item) for item in items]
+        return _decode(items)
     if isinstance(value, (list, tuple)):
         return [_decode(item) for item in value]
     return value
