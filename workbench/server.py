@@ -11,18 +11,20 @@ import os
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import urlparse, parse_qs
 
 from .catalog import (
     list_devices, list_parameters, list_scenarios, list_signals,
     validate_parameter_overrides,
 )
 from .worker import LocalRunManager
+from .replay import list_history, read_replay
 
 
 class WorkbenchState:
     def __init__(self, output_root: str = "runs"):
-        self.manager = LocalRunManager(output_root=output_root, max_workers=1)
+        self.output_root = str(Path(output_root).resolve())
+        self.manager = LocalRunManager(output_root=self.output_root, max_workers=1)
         self.runs: dict[str, dict] = {}
         self.lock = threading.Lock()
 
@@ -119,6 +121,20 @@ class Handler(BaseHTTPRequestHandler):
                 "devices": list_devices(), "scenarios": list_scenarios(),
                 "parameters": list_parameters(), "signals": list_signals(),
             })
+            return
+        if path == "/api/history":
+            self._send(200, {"runs": list_history(self.state.output_root)})
+            return
+        if path.startswith("/api/history/") and path.endswith("/replay"):
+            run_id = path.split("/")[-2]
+            query = parse_qs(urlparse(self.path).query)
+            try:
+                cursor = float(query["time_s"][0]) if query.get("time_s") else None
+                self._send(200, read_replay(self.state.output_root, run_id, cursor))
+            except FileNotFoundError:
+                self._send(404, {"error": "仿真归档不存在"})
+            except (ValueError, OSError) as exc:
+                self._send(400, {"error": str(exc)})
             return
         if path.startswith("/api/runs/"):
             run_id = path.rsplit("/", 1)[-1]
