@@ -170,3 +170,54 @@ def test_workbench_http_state_rejects_unknown_scenario_and_invalid_overrides(tmp
             "parameter_overrides": {"LE-01": {"bad_key": 1}},
         })
     assert state.runs == {}
+
+
+
+def test_scheduler_realtime_mode_paces_simulation_to_wall_clock():
+    import time
+    from types import SimpleNamespace
+    from euv_sim.core.scheduler import Scheduler
+
+    class Env:
+        def step(self, dt):
+            pass
+
+    class Device:
+        le_id = "LE-TEST"
+        def initialize(self):
+            pass
+        def slow_step(self, t, dt):
+            pass
+
+    class Bus:
+        def snapshot(self):
+            return {}
+
+    ctx = SimpleNamespace(env=Env(), archiver=None, t=0.0, bus=Bus(), log=[], state={})
+    scheduler = Scheduler(
+        ctx, object(), [Device()], dt_macro=0.02, t_end=0.06,
+        realtime=True, realtime_speed=1.0,
+    )
+    started = time.monotonic()
+    scheduler.run()
+    elapsed = time.monotonic() - started
+
+    assert scheduler.t == pytest.approx(0.06)
+    assert elapsed >= 0.055
+    assert elapsed < 0.5
+
+
+def test_scheduler_rejects_nonpositive_realtime_speed():
+    from types import SimpleNamespace
+    from euv_sim.core.scheduler import Scheduler
+
+    class Env:
+        def step(self, dt):
+            pass
+
+    class Device:
+        le_id = "LE-TEST"
+
+    ctx = SimpleNamespace(env=Env(), archiver=None, t=0.0, bus=object(), log=[], state={})
+    with pytest.raises(ValueError, match="realtime_speed"):
+        Scheduler(ctx, object(), [Device()], realtime=True, realtime_speed=0)
