@@ -64,6 +64,7 @@ def _worker_entry(
             execution_mode=execution_mode,
         )
         holder["scheduler"] = bundle.sched
+        bundle.sched.set_stop_check(stop_event.is_set)
         result = execute_run(bundle, scenario)
         messages.put({"type": "result", "run_id": run_id, "data": result})
     except BaseException as exc:
