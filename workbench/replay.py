@@ -312,10 +312,23 @@ def compare_drop_chain_archives(
             "fields": fields,
             "status": "comparable" if bfields and ffields else "missing_stage_data",
         })
+    propagation_path = [
+        {
+            "order": index + 1,
+            "stage": stage["stage"],
+            "le_id": stage["le_id"],
+            "status": stage["status"],
+            "changed_fields": [field["field"] for field in stage["fields"] if field["changed"]],
+            "evidence_type": "observed_archive_difference" if any(field["changed"] for field in stage["fields"]) else "no_observed_difference",
+            "edge_semantics": "process_order_only_not_causality",
+        }
+        for index, stage in enumerate(stages)
+    ]
     return {
         "drop_id": int(drop_id),
         "baseline_t_spawn": baseline_spawn, "fault_t_spawn": fault_spawn,
-        "stages": stages, "first_observed_difference": first_difference,
+        "stages": stages, "propagation_path": propagation_path,
+        "first_observed_difference": first_difference,
         "interpretation": "descriptive_propagation_evidence",
         "limitations": [
             "只比较两个HDF5中同一DROP_ID且同名的已归档字段",
