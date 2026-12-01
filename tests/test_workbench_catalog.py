@@ -83,6 +83,7 @@ def test_scheduler_progress_hook_is_opt_in_and_cooperative_stop_is_macro_bounded
             scheduler.request_stop()
 
     scheduler.set_progress_callback(observe)
+    scheduler.schedule(0.05, "test.event", {"drop_id": 7})
     scheduler.run()
 
     assert updates[0]["phase"] == "started"
@@ -96,6 +97,12 @@ def test_scheduler_progress_hook_is_opt_in_and_cooperative_stop_is_macro_bounded
         alarm for update in updates for alarm in update["new_alarms"]
     ]
     assert [alarm["code"] for alarm in observed_alarms] == ["TEST-ALARM"]
+    observed_events = [
+        event for update in updates for event in update["events"]
+    ]
+    assert observed_events == [{
+        "time_s": 0.05, "sequence": 1, "kind": "test.event", "drop_id": 7
+    }]
 
 
 def test_bus_snapshot_preserves_sample_metadata_without_exposing_mutable_store():
