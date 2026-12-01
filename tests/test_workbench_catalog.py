@@ -46,3 +46,40 @@ def test_parameter_override_validator_accepts_known_finite_values():
 def test_parameter_override_validator_rejects_unsafe_or_unknown_values(overrides):
     with pytest.raises(ValueError):
         validate_parameter_overrides(overrides)
+
+
+
+def test_scheduler_progress_hook_is_opt_in_and_cooperative_stop_is_macro_bounded():
+    from types import SimpleNamespace
+    from euv_sim.core.scheduler import Scheduler
+
+    class Env:
+        def step(self, dt):
+            pass
+
+    class Device:
+        le_id = "LE-TEST"
+        def initialize(self):
+            pass
+        def slow_step(self, t, dt):
+            pass
+
+    ctx = SimpleNamespace(
+        env=Env(), archiver=None, t=0.0, bus=object(), log=[], state={}
+    )
+    scheduler = Scheduler(ctx, object(), [Device()], dt_macro=0.1, t_end=1.0)
+    updates = []
+
+    def observe(update):
+        updates.append(update)
+        if update["phase"] == "running":
+            scheduler.request_stop()
+
+    scheduler.set_progress_callback(observe)
+    scheduler.run()
+
+    assert updates[0]["phase"] == "started"
+    assert updates[-1]["phase"] == "stopped"
+    assert scheduler.stopped is True
+    assert scheduler.t == pytest.approx(0.1)
+    assert updates[-1]["progress"] == pytest.approx(0.1)
