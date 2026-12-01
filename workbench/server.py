@@ -19,7 +19,7 @@ from .catalog import (
     validate_parameter_overrides,
 )
 from .worker import LocalRunManager
-from .replay import list_history, read_replay
+from .replay import list_history, read_replay, read_drop_chain
 from .fault_experiments import run_fault_comparison, run_fault_multiseed
 from ..scenarios import REGISTRY
 import uuid
@@ -222,6 +222,18 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/api/history":
             self._send(200, {"runs": list_history(self.state.output_root)})
+            return
+        if path.startswith("/api/history/") and "/drops/" in path:
+            parts = path.strip("/").split("/")
+            try:
+                run_id, drop_id = parts[2], int(parts[4])
+                self._send(200, read_drop_chain(self.state.output_root, run_id, drop_id))
+            except FileNotFoundError:
+                self._send(404, {"error": "仿真归档不存在"})
+            except KeyError as exc:
+                self._send(404, {"error": str(exc)})
+            except (ValueError, OSError) as exc:
+                self._send(400, {"error": str(exc)})
             return
         if path.startswith("/api/history/") and path.endswith("/replay"):
             run_id = path.split("/")[-2]
