@@ -13,7 +13,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
-from .catalog import list_devices, list_parameters, list_scenarios, list_signals
+from .catalog import (
+    list_devices, list_parameters, list_scenarios, list_signals,
+    validate_parameter_overrides,
+)
 from .worker import LocalRunManager
 
 
@@ -28,8 +31,9 @@ class WorkbenchState:
         overrides = request.get("parameter_overrides", {})
         if not isinstance(scenario, str):
             raise ValueError("scenario_name 必须是字符串")
-        if not isinstance(overrides, dict):
-            raise ValueError("parameter_overrides 必须是对象")
+        if scenario not in {item["name"] for item in list_scenarios()}:
+            raise ValueError(f"未知仿真场景: {scenario}")
+        overrides = validate_parameter_overrides(overrides)
         run_id = self.manager.start(scenario, overrides)
         with self.lock:
             self.runs[run_id] = {
@@ -112,11 +116,14 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         try:
             length = int(self.headers.get("Content-Length", "0"))
-            if length > 1_000_000:
-                self._send(413, {"error": "request too large"})
+            if length < 0 or length > 1_000_000:
+                self._send(413, {"error": "request too large or invalid length"})
                 return
             body = self.rfile.read(length) if length else b"{}"
             payload = json.loads(body.decode("utf-8"))
+            if not isinstance(payload, dict):
+                self._send(400, {"error": "request body must be a JSON object"})
+                return
             if path == "/api/runs":
                 run_id = self.state.start(payload)
                 self._send(202, {"run_id": run_id, "status": "starting"})
