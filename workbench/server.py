@@ -19,6 +19,9 @@ from .catalog import (
 )
 from .worker import LocalRunManager
 from .replay import list_history, read_replay
+from .fault_experiments import run_fault_comparison, run_fault_multiseed
+from ..scenarios import REGISTRY
+import uuid
 
 
 class WorkbenchState:
@@ -26,6 +29,7 @@ class WorkbenchState:
         self.output_root = str(Path(output_root).resolve())
         self.manager = LocalRunManager(output_root=self.output_root, max_workers=1)
         self.runs: dict[str, dict] = {}
+        self.experiments: dict[str, dict] = {}
         self.lock = threading.Lock()
 
     def start(self, request: dict) -> str:
@@ -88,6 +92,54 @@ class WorkbenchState:
                     state["status"] = "failed"
             state["process"] = self.manager.status(run_id)
             return json.loads(json.dumps(state, default=str))
+
+    def start_fault_experiment(self, request: dict) -> str:
+        scenario = request.get('scenario_name')
+        if scenario not in REGISTRY or not REGISTRY[scenario].faults:
+            raise ValueError('必须选择已登记故障的场景 SCN-003～SCN-012')
+        mode = request.get('mode', 'single')
+        execution_mode = request.get('execution_mode', 'fast')
+        if execution_mode not in ('fast', 'realtime'):
+            raise ValueError('execution_mode 必须为 fast 或 realtime')
+        if mode == 'single':
+            seeds = [request.get('seed', REGISTRY[scenario].seed)]
+        elif mode == 'multi_seed':
+            seeds = request.get('seeds')
+            if not isinstance(seeds, list) or not 1 <= len(seeds) <= 20:
+                raise ValueError('seeds 必须为 1～20 个整数')
+        else:
+            raise ValueError('mode 必须为 single 或 multi_seed')
+        if any(isinstance(x, bool) or not isinstance(x, int) for x in seeds):
+            raise ValueError('seed 必须为整数')
+        if len(set(seeds)) != len(seeds):
+            raise ValueError('seeds 不得重复')
+        task_id = uuid.uuid4().hex
+        with self.lock:
+            self.experiments[task_id] = {'task_id': task_id, 'scenario': scenario, 'mode': mode, 'status': 'running', 'result': None, 'error': None}
+        def execute():
+            try:
+                root = Path(self.output_root) / 'fault-experiments' / task_id
+                root.mkdir(parents=True, exist_ok=True)
+                if mode == 'single':
+                    seed = seeds[0]
+                    result = run_fault_comparison(scenario, baseline_h5=str(root / ('baseline_seed_' + str(seed) + '.h5')), fault_h5=str(root / ('fault_seed_' + str(seed) + '.h5')), execution_mode=execution_mode, seed=seed)
+                else:
+                    result = run_fault_multiseed(scenario, seeds, execution_mode)
+                with self.lock:
+                    self.experiments[task_id]['result'] = result
+                    self.experiments[task_id]['status'] = 'completed'
+            except Exception as exc:
+                with self.lock:
+                    self.experiments[task_id]['error'] = str(exc)
+                    self.experiments[task_id]['status'] = 'failed'
+        threading.Thread(target=execute, name='fault-exp-' + task_id[:8], daemon=True).start()
+        return task_id
+
+    def get_fault_experiment(self, task_id: str) -> dict:
+        with self.lock:
+            if task_id not in self.experiments:
+                raise KeyError(task_id)
+            return json.loads(json.dumps(self.experiments[task_id], default=str))
 
     def stop(self, run_id: str) -> None:
         with self.lock:
