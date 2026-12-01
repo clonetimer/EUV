@@ -13,7 +13,7 @@ def test_workbench_page_contains_required_equipment_and_realtime_controls():
         "equipmentDetail", "chartEnergy", "chartPressure", "timeline",
         "stage-droplet", "stage-prepulse", "stage-mainpulse", "stage-plasma",
         "stage-collector", "stage-metrology", "stage-vacuum",
-        "historyList", "loadHistory", "replayPanel", "replaySlider",
+        "scenarioFaults", "historyList", "loadHistory", "replayPanel", "replaySlider",
         "replayPlay", "replayPause", "replayEnd", "replayTimeline",
     }
     ids = re.findall(r'\bid="([^"]+)"', html)
@@ -33,3 +33,13 @@ def test_workbench_equipment_signal_map_only_references_catalog_signals():
     available = {item["name"] for item in list_signals()}
     assert mapped
     assert mapped <= available, f"unknown signal names: {sorted(mapped - available)}"
+
+
+
+def test_workbench_exposes_fault_injection_window_visualization():
+    page = Path(__file__).parents[1] / "workbench" / "static" / "index.html"
+    html = page.read_text(encoding="utf-8")
+    assert "renderFaultPlan" in html
+    assert "activeInjectionDevices" in html
+    assert "注入窗口内" in html
+    assert 'data-injection' in html
