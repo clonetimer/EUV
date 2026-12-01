@@ -189,3 +189,12 @@ R1 不重写 14 个逻辑设备，不改变 EUV-SRC-SIM-ICD-001，不引入新�
 - 单种子实验归档在 runs/fault-experiments/{task_id}/；多种子归档在其 seed_{n}/ 子目录下。
 - 新增 API 生命周期与参数校验测试、UI 控件契约测试、逐种子 HDF5 路径隔离测试。
 - 当前实验结果在内存任务表中提供轮询，服务进程重启后任务状态不会自动恢复；HDF5 归档保留，可从文件系统后续恢复索引。
+
+
+## 实验任务持久化与恢复（本轮）
+
+- 故障对照实验任务写入 `fault-experiments/{task_id}/task.json`，采用临时文件 + fsync + 原子替换，避免进程中断时留下半份 JSON。
+- WorkbenchState 初始化时扫描并恢复已完成/失败任务；若发现上次进程退出时状态仍为 running，则标记 interrupted，保留 HDF5 归档并提示人工检查。
+- 多种子结果界面按种子展开 DROP_ID 配对表，不再把多种子结果误显示为空表；DROP_ID 选择器的身份键同时包含 seed 和 drop_id，避免不同种子 DROP_ID 重复时互相覆盖。
+- 新增任务恢复测试，覆盖 completed 恢复与 running -> interrupted 转换。
+- 当前 interrupted 任务不自动续跑，避免服务重启后重复执行或覆盖已有 HDF5；用户可在确认归档状态后重新发起实验。
