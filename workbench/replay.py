@@ -8,6 +8,8 @@ from typing import Any
 import h5py
 import numpy as np
 
+from ..devices.signals_catalog import _SPEC as SIGNAL_SPEC
+
 
 _RUN_ID = re.compile(r"^[0-9a-f]{32}$")
 
@@ -79,13 +81,23 @@ def read_replay(root: str | Path, run_id: str, time_s: float | None = None) -> d
         cursor = end if time_s is None else min(max(float(time_s), 0.0), end)
         slow_index = int(np.searchsorted(slow_t, cursor, side="right") - 1) if len(slow_t) else -1
         signals = {}
-        if "devices/slow" in f and slow_index >= 0:
+        signal_history = {}
+        if "devices/slow" in f:
             group = f["devices/slow"]
             for name, dataset in group.items():
-                if len(dataset) > slow_index:
+                unit = SIGNAL_SPEC.get(name, {}).get("unit")
+                values = np.asarray(dataset, dtype=float)
+                count = min(len(values), slow_index + 1)
+                signal_history[name] = [
+                    {"time_s": float(slow_t[i]), "value": float(values[i]),
+                     "unit": unit}
+                    for i in range(count)
+                ]
+                if len(dataset) > slow_index >= 0:
                     signals[name] = {
                         "value": _decode(dataset[slow_index]),
                         "time_s": float(slow_t[slow_index]),
+                        "unit": unit,
                     }
         events = []
         if "time/events" in f:
@@ -137,6 +149,7 @@ def read_replay(root: str | Path, run_id: str, time_s: float | None = None) -> d
             "progress": cursor / end if end > 0 else 1.0,
             "slow_sample_index": slow_index,
             "signals": signals,
+            "signal_history": signal_history,
             "events": events,
             "pulses": pulses,
             "alarms": alarms,
