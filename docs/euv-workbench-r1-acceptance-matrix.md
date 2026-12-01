@@ -274,3 +274,15 @@
 | 角色分类 | physical/control/measurement，分类规则透明且不解释为因果 |
 | API/UI | GET `/api/topology` 可供工作台拓扑面板加载 |
 | 安全边界 | 不将接口连接伪装成 CAD 空间位置或实际光线轨迹 |
+
+
+## 系统拓扑实时状态验收
+
+| 项目 | 验收要求 |
+|---|---|
+| 静态拓扑 | 不带 run_id 时仍返回 14 设备及原生 ICD 连线 |
+| 运行叠加 | 带 run_id 时返回仿真状态和仿真时间 |
+| 故障窗口 | 按当前场景 FaultSpec 起止时间标记目标设备 |
+| 报警状态 | 根据该次运行报警记录标记对应 LE |
+| UI | 使用当前 run_id 请求拓扑并区分 idle/running/fault_injection/alarm/completed |
+| 语义边界 | 状态叠加不等同于物理因果关系或真实设备控制 |
