@@ -63,6 +63,54 @@ def _window_stats(rows: list[dict], signal: str, start: float, end: float) -> di
     }
 
 
+
+_DROP_FIELDS = {
+    "DG_DROP_DIAM": "d", "DG_DROP_VEL": "v",
+    "PP_ENERGY_ACT": "pp_energy", "MP_ENERGY_ACT": "mp_energy",
+    "EUV_CE": "ce", "EUV_E_INBAND": "E_IB",
+    "IF_E_INBAND": "E_IF", "MEAS_E_INBAND": "meas_E",
+    "TARGET_HIT_OFFSET": "hit_offset",
+}
+
+
+def _drop_comparisons(baseline_bundle, fault_bundle, scenario) -> list[dict]:
+    """Compare shared DROP_ID pulse records inside each declared fault window."""
+    baseline = {int(row["drop_id"]): row for row in baseline_bundle.ctx.state.get("pulses", []) if row.get("drop_id") is not None}
+    faulted = {int(row["drop_id"]): row for row in fault_bundle.ctx.state.get("pulses", []) if row.get("drop_id") is not None}
+    output = []
+    for fault in scenario.faults:
+        checks = [x for x in get_fault_effects(scenario.name) if x["le_id"] == fault.le_id and x["fault_code"] == fault.code]
+        for check in checks:
+            for signal in check["signals"]:
+                field = _DROP_FIELDS.get(signal)
+                if field is None:
+                    continue
+                pairs = []
+                for drop_id in sorted(set(baseline) & set(faulted)):
+                    b, f = baseline[drop_id], faulted[drop_id]
+                    tb, tf = float(b.get("t_spawn") or 0.0), float(f.get("t_spawn") or 0.0)
+                    if not (fault.t_start <= tb < fault.t_end and fault.t_start <= tf < fault.t_end):
+                        continue
+                    try:
+                        vb, vf = float(b[field]), float(f[field])
+                    except (KeyError, TypeError, ValueError):
+                        continue
+                    if math.isfinite(vb) and math.isfinite(vf):
+                        pairs.append({"drop_id": drop_id, "baseline": vb, "fault": vf, "delta": vf-vb})
+                def summary(values):
+                    return {"count": len(values), "median": statistics.median(values) if values else None,
+                            "mean": statistics.fmean(values) if values else None,
+                            "stdev": statistics.stdev(values) if len(values)>1 else None}
+                output.append({"le_id": fault.le_id, "fault_code": fault.code, "signal": signal,
+                    "field": field, "window_s": [float(fault.t_start), float(fault.t_end)],
+                    "matched_drop_ids": len(pairs),
+                    "baseline": summary([x["baseline"] for x in pairs]),
+                    "fault": summary([x["fault"] for x in pairs]),
+                    "paired_delta_median": statistics.median([x["delta"] for x in pairs]) if pairs else None,
+                    "paired": pairs, "status": "paired" if pairs else "no_matched_drops",
+                    "interpretation": "per_drop_descriptive"})
+    return output
+
 def run_fault_comparison(
     scenario_name: str,
     baseline_h5: str | None = None,
@@ -133,9 +181,10 @@ def run_fault_comparison(
         "baseline": baseline_result,
         "fault_run": fault_result,
         "comparisons": comparisons,
+        "drop_comparisons": _drop_comparisons(baseline_bundle, fault_bundle, scenario),
         "limitations": [
             "信号变化为描述性成对对照，不是自动故障效果PASS判据",
-            "当前只统计总线宏步观测到的数值标量；逐滴事件量需按DROP_ID另行分析",
+            "宏步信号统计与DROP_ID逐滴配对统计分别报告；仅配对两次运行共有且时间均落入故障窗口的DROP_ID",
             "同一随机种子控制随机序列起点，但故障改变事件路径时不保证逐事件完全配对",
             "质量不可用的样本不纳入统计",
         ],
