@@ -3,7 +3,7 @@ import h5py
 import numpy as np
 import pytest
 
-from euv_sim.workbench.replay import list_history, read_replay, read_drop_chain
+from euv_sim.workbench.replay import list_history, read_replay, read_drop_chain, compare_drop_chain_archives
 
 
 def _write_archive(root, run_id):
@@ -113,3 +113,35 @@ def test_read_drop_chain_rejects_unknown_drop_id(tmp_path):
     _write_archive(tmp_path, run_id)
     with pytest.raises(KeyError, match="DROP_ID"):
         read_drop_chain(tmp_path, run_id, 999)
+
+
+def test_compare_drop_chain_archives_reports_first_observed_stage_difference(tmp_path):
+    baseline_root = tmp_path / "baseline"
+    fault_root = tmp_path / "fault"
+    baseline_root.mkdir()
+    fault_root.mkdir()
+    _write_archive(baseline_root, "f" * 32)
+    _write_archive(fault_root, "g" * 32)
+    baseline_path = baseline_root / ("f" * 32) / "result.h5"
+    fault_path = fault_root / ("g" * 32) / "result.h5"
+    import h5py
+    with h5py.File(fault_path, "a") as f:
+        f["pulses/7/euv_source/ce"][()] = 0.015
+        f["pulses/7/pre_pulse/energy"][()] = 0.2
+    result = compare_drop_chain_archives(baseline_path, fault_path, 7)
+    assert result["first_observed_difference"]["stage"] == "预脉冲作用"
+    stages = {item["section"]: item for item in result["stages"]}
+    assert stages["pre_pulse"]["fields"][0]["delta"] == pytest.approx(-0.2)
+    assert stages["euv_source"]["fields"][0]["delta"] == pytest.approx(-0.015)
+    assert result["interpretation"] == "descriptive_propagation_evidence"
+
+
+def test_compare_drop_chain_archives_rejects_missing_drop_id(tmp_path):
+    baseline_root = tmp_path / "baseline"
+    fault_root = tmp_path / "fault"
+    baseline_root.mkdir()
+    fault_root.mkdir()
+    _write_archive(baseline_root, "h" * 32)
+    _write_archive(fault_root, "i" * 32)
+    with pytest.raises(KeyError, match="DROP_ID"):
+        compare_drop_chain_archives(baseline_root / ("h" * 32) / "result.h5", fault_root / ("i" * 32) / "result.h5", 999)
