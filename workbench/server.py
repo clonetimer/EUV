@@ -57,6 +57,8 @@ class WorkbenchState:
                     state["progress"] = data
                     state["signals"] = data.get("signals", state["signals"])
                     state["alarms"].extend(data.get("new_alarms", []))
+                    state["events"].extend(data.get("events", []))
+                    state["events"] = state["events"][-2000:]
                     state["status"] = data.get("phase", state["status"])
                 elif kind == "result":
                     state["result"] = message.get("data")
