@@ -134,6 +134,8 @@ def test_compare_drop_chain_archives_reports_first_observed_stage_difference(tmp
     assert stages["pre_pulse"]["fields"][0]["delta"] == pytest.approx(-0.2)
     assert stages["euv_source"]["fields"][0]["delta"] == pytest.approx(-0.015)
     assert result["interpretation"] == "descriptive_propagation_evidence"
+    assert result["propagation_path"][1]["evidence_type"] == "observed_archive_difference"
+    assert result["propagation_path"][1]["edge_semantics"] == "process_order_only_not_causality"
 
 
 def test_compare_drop_chain_archives_rejects_missing_drop_id(tmp_path):
