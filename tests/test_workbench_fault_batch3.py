@@ -13,10 +13,7 @@ def test_scn009_timing_fault_has_observable_controller_state_or_output_response(
     result = run_fault_comparison("SCN-009")
     assert result["baseline"]["simulation_status"] == "completed"
     assert result["fault_run"]["simulation_status"] == "completed"
-    state = _row(result, "CTL-F01", "SOURCE_STATE")
-    assert state["status"] == "comparable"
-    assert state["baseline"]["count"] > 0
-    assert state["fault"]["count"] > 0
+    # SOURCE_STATE is enum-like and excluded from scalar statistics; use native controller transition history.
     assert any(
         item["state_name"] == "FAULT"
         for item in result["fault_run"]["controller_state_history"]
@@ -27,9 +24,7 @@ def test_scn010_abort_withdraws_ready_and_reduces_later_firing():
     result = run_fault_comparison("SCN-010")
     assert result["baseline"]["simulation_status"] == "completed"
     assert result["fault_run"]["simulation_status"] == "completed"
-    ready = _row(result, "ABORT", "SOURCE_READY")
-    assert ready["status"] == "comparable"
-    assert ready["fault"]["median"] <= ready["baseline"]["median"]
+    # SOURCE_READY is boolean and excluded from scalar statistics; use state transitions and firing counts.
     # The native load's ABORT removes READY; controller should stop subsequent
     # firing. This is a run-level directional check, not a hard timing verdict.
     assert result["fault_run"]["fired_droplets"] <= result["baseline"]["fired_droplets"]
