@@ -25,10 +25,16 @@ def prepare_run(
     out_h5: Optional[str] = None,
     progress_callback: Optional[Callable[[Dict[str, Any]], None]] = None,
     track_signals: Optional[list[str]] = None,
+    execution_mode: str = "fast",
+    realtime_speed: float = 1.0,
 ) -> tuple[SimBundle, Any]:
     """Build a validated simulation bundle from a registered scenario."""
     if scenario_name not in REGISTRY:
         raise ValueError(f"未知仿真场景: {scenario_name}")
+    if execution_mode not in ("fast", "realtime"):
+        raise ValueError("execution_mode 必须为 fast 或 realtime")
+    if realtime_speed <= 0:
+        raise ValueError("realtime_speed 必须大于 0")
     scenario = REGISTRY[scenario_name]
     overrides = validate_parameter_overrides(parameter_overrides or {})
     params = scenario.build_params()
@@ -45,6 +51,8 @@ def prepare_run(
         track_slow=list(track_signals or DEFAULT_TRACK_SIGNALS),
         faults=scenario.faults,
         dose_setpoints=scenario.dose_setpoints,
+        realtime=(execution_mode == "realtime"),
+        realtime_speed=realtime_speed,
     )
     if progress_callback is not None:
         bundle.sched.set_progress_callback(progress_callback)
