@@ -188,6 +188,13 @@ class Handler(BaseHTTPRequestHandler):
             except (ValueError, OSError) as exc:
                 self._send(400, {"error": str(exc)})
             return
+        if path.startswith("/api/experiments/"):
+            task_id = path.rsplit("/", 1)[-1]
+            try:
+                self._send(200, self.state.get_fault_experiment(task_id))
+            except KeyError:
+                self._send(404, {"error": "experiment task 不存在"})
+            return
         if path.startswith("/api/runs/"):
             run_id = path.rsplit("/", 1)[-1]
             try:
