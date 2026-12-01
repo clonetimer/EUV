@@ -43,3 +43,14 @@ def test_workbench_exposes_fault_injection_window_visualization():
     assert "activeInjectionDevices" in html
     assert "注入窗口内" in html
     assert 'data-injection' in html
+
+
+
+def test_workbench_fault_plan_renders_mechanism_evidence_and_limitations():
+    page = Path(__file__).parents[1] / "workbench" / "static" / "index.html"
+    html = page.read_text(encoding="utf-8")
+    assert "effect_checks" in html
+    assert "check.mechanism" in html
+    assert "check.signals" in html
+    assert "check.evidence" in html
+    assert "check.limitation" in html
