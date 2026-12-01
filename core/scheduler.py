@@ -92,6 +92,7 @@ class Scheduler:
         self.progress_callback: Optional[Callable[[Dict[str, Any]], None]] = None
         self.stop_requested = False
         self.stopped = False
+        self._observed_alarm_count = 0
 
     def set_progress_callback(
         self, callback: Optional[Callable[[Dict[str, Any]], None]]
@@ -114,8 +115,11 @@ class Scheduler:
                         if self.t_end > 0 else 1.0,
             "events_processed": int(self.n_events),
             "alarms_count": len(self.ctx.log),
+            "new_alarms": [dict(item) for item in self.ctx.log[self._observed_alarm_count:]],
+            "signals": self.ctx.bus.snapshot(),
             "stopped": bool(self.stopped),
         })
+        self._observed_alarm_count = len(self.ctx.log)
 
     # -- event queue --------------------------------------------------------
     def schedule(self, t: float, kind: str, payload: Optional[Dict] = None) -> None:
