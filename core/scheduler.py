@@ -93,6 +93,7 @@ class Scheduler:
         self.stop_requested = False
         self.stopped = False
         self._observed_alarm_count = 0
+        self._observed_events: List[Dict[str, Any]] = []
 
     def set_progress_callback(
         self, callback: Optional[Callable[[Dict[str, Any]], None]]
@@ -116,10 +117,12 @@ class Scheduler:
             "events_processed": int(self.n_events),
             "alarms_count": len(self.ctx.log),
             "new_alarms": [dict(item) for item in self.ctx.log[self._observed_alarm_count:]],
+            "events": list(self._observed_events),
             "signals": self.ctx.bus.snapshot(),
             "stopped": bool(self.stopped),
         })
         self._observed_alarm_count = len(self.ctx.log)
+        self._observed_events.clear()
 
     # -- event queue --------------------------------------------------------
     def schedule(self, t: float, kind: str, payload: Optional[Dict] = None) -> None:
@@ -165,6 +168,12 @@ class Scheduler:
     # -- dispatch -----------------------------------------------------------
     def _dispatch(self, ev: Event) -> None:
         self.n_events += 1
+        self._observed_events.append({
+            "time_s": float(ev.t),
+            "sequence": int(ev.seq),
+            "kind": ev.kind,
+            "drop_id": ev.payload.get("drop_id"),
+        })
         if self.ctx.archiver is not None:
             self.ctx.archiver.record_event(ev.t, ev.seq, ev.kind,
                                            ev.payload.get("drop_id"))
