@@ -31,6 +31,7 @@ def _worker_entry(
     try:
         last_emit = [0.0]
         pending_alarms: list[dict] = []
+        pending_events: list[dict] = []
 
         def observe(update: dict) -> None:
             if stop_event.is_set():
@@ -41,12 +42,15 @@ def _worker_entry(
             # Coalesce fast simulations to a maximum of ~10 telemetry updates/s.
             # Accumulate alarms across suppressed samples so none are lost.
             pending_alarms.extend(update.get("new_alarms", []))
+            pending_events.extend(update.get("events", []))
             now = time.monotonic()
             phase = update.get("phase")
             if phase in ("started", "completed", "stopped") or now - last_emit[0] >= 0.1:
                 payload = dict(update)
                 payload["new_alarms"] = list(pending_alarms)
+                payload["events"] = list(pending_events)
                 pending_alarms.clear()
+                pending_events.clear()
                 messages.put({"type": "progress", "run_id": run_id, "data": payload})
                 last_emit[0] = now
 
