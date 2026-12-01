@@ -307,7 +307,7 @@ def compare_drop_chain_archives(
                 if first_difference is None:
                     first_difference = {"stage": label, "le_id": le_id, "field": name}
         stages.append({
-            "stage": label, "le_id": le_id,
+            "stage": label, "le_id": le_id, "section": section,
             "available_baseline": bool(bfields), "available_fault": bool(ffields),
             "fields": fields,
             "status": "comparable" if bfields and ffields else "missing_stage_data",
