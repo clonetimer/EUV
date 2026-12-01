@@ -14,7 +14,9 @@ def test_workbench_page_contains_required_equipment_and_realtime_controls():
         "stage-droplet", "stage-prepulse", "stage-mainpulse", "stage-plasma",
         "stage-collector", "stage-metrology", "stage-vacuum",
         "scenarioFaults", "historyList", "loadHistory", "replayPanel", "replaySlider",
-        "replayPlay", "replayPause", "replayEnd", "replayTimeline",\n        "experimentScenario", "experimentMode", "experimentSeeds", "experimentExecution",\n        "startExperiment", "experimentStatus", "experimentResults",
+        "replayPlay", "replayPause", "replayEnd", "replayTimeline",
+        "experimentScenario", "experimentMode", "experimentSeeds", "experimentExecution",
+        "startExperiment", "experimentStatus", "experimentResults",
     }
     ids = re.findall(r'\bid="([^"]+)"', html)
     assert required_ids.issubset(set(ids))
