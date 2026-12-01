@@ -242,21 +242,44 @@ class Handler(BaseHTTPRequestHandler):
                             fault.le_id for fault in scenario.faults
                             if fault.t_start <= float(sim_time) < fault.t_end
                         }
+                    current_signals = progress.get("signals") or {}
                     for node in topology["nodes"]:
                         le_id = node["id"]
+                        interface_signals = sorted({
+                            signal
+                            for edge in topology["edges"]
+                            if edge["source"] == le_id or edge["target"] == le_id
+                            for signal in edge["signals"]
+                        })
+                        observed = {
+                            name: current_signals[name]
+                            for name in interface_signals if name in current_signals
+                        }
+                        usable_count = sum(
+                            1 for sample in observed.values()
+                            if sample.get("usable", True) and int(sample.get("quality", 0)) == 0
+                        )
+                        running = run_state.get("status") in ("running", "started", "starting")
+                        state = (
+                            "alarm" if le_id in alarm_devices else
+                            "fault_injection" if le_id in active_faults else
+                            "telemetry_observed" if observed else
+                            "telemetry_missing" if running and interface_signals else
+                            "running" if running else
+                            "completed" if run_state.get("status") in ("completed", "stopped") else
+                            "idle"
+                        )
                         node["runtime"] = {
                             "run_id": run_id,
                             "simulation_status": run_state.get("status"),
                             "sim_time_s": sim_time,
                             "fault_injection_active": le_id in active_faults,
                             "alarm_active": le_id in alarm_devices,
-                            "state": (
-                                "alarm" if le_id in alarm_devices else
-                                "fault_injection" if le_id in active_faults else
-                                "running" if run_state.get("status") in ("running", "started") else
-                                "completed" if run_state.get("status") in ("completed", "stopped") else
-                                "idle"
-                            ),
+                            "interface_signal_count": len(interface_signals),
+                            "observed_signal_count": len(observed),
+                            "usable_signal_count": usable_count,
+                            "observed_signals": observed,
+                            "state": state,
                         }
                 except KeyError:
                     self._send(404, {"error": "run_id 不存在"})
