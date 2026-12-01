@@ -107,6 +107,11 @@ def _drop_comparisons(baseline_bundle, fault_bundle, scenario) -> list[dict]:
                     "baseline": summary([x["baseline"] for x in pairs]),
                     "fault": summary([x["fault"] for x in pairs]),
                     "paired_delta_median": statistics.median([x["delta"] for x in pairs]) if pairs else None,
+                    "paired_delta_mean": statistics.fmean([x["delta"] for x in pairs]) if pairs else None,
+                    "paired_delta_stdev": statistics.stdev([x["delta"] for x in pairs]) if len(pairs) > 1 else None,
+                    "paired_delta_min": min((x["delta"] for x in pairs), default=None),
+                    "paired_delta_max": max((x["delta"] for x in pairs), default=None),
+                    "changed_fraction": (sum(abs(x["delta"]) > 1e-12 for x in pairs) / len(pairs)) if pairs else None,
                     "paired": pairs, "status": "paired" if pairs else "no_matched_drops",
                     "interpretation": "per_drop_descriptive"})
     return output
