@@ -57,6 +57,11 @@ def test_history_lists_archives_and_replay_seeks_by_simulation_time(tmp_path):
     assert len(frame["events"]) == 1
     assert frame["events"][0]["kind"] == "drop.spawn"
     assert frame["signals"]["PRESSURE_ZONES"]["value"] == 9.0
+    assert frame["signals"]["PRESSURE_ZONES"]["unit"] == "Pa"
+    assert frame["signal_history"]["PRESSURE_ZONES"] == [
+        {"time_s": 0.0, "value": 10.0, "unit": "Pa"},
+        {"time_s": 1.0, "value": 9.0, "unit": "Pa"},
+    ]
     assert len(frame["pulses"]) == 1
     assert len(frame["alarms"]) == 0
     assert frame["balances"]["energy_balance"] == {"input": 1.0, "output": 0.9}
