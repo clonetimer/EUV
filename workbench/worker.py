@@ -26,6 +26,7 @@ def _worker_entry(
     output_path: str,
     messages: Any,
     stop_event: Any,
+    execution_mode: str,
 ) -> None:
     """Spawn-safe process entry point; all simulation objects stay in child."""
     try:
@@ -60,6 +61,7 @@ def _worker_entry(
             parameter_overrides=overrides,
             out_h5=output_path,
             progress_callback=observe,
+            execution_mode=execution_mode,
         )
         holder["scheduler"] = bundle.sched
         result = execute_run(bundle, scenario)
@@ -94,12 +96,15 @@ class LocalRunManager:
         self._ctx = mp.get_context("spawn")
         self._runs: Dict[str, RunHandle] = {}
 
-    def start(self, scenario_name: str, parameter_overrides: Optional[dict] = None) -> str:
+    def start(self, scenario_name: str, parameter_overrides: Optional[dict] = None,
+              execution_mode: str = "fast") -> str:
         active = sum(1 for handle in self._runs.values() if handle.process.is_alive())
         if active >= self.max_workers:
             raise RuntimeError("仿真工作进程已达到并发上限")
         if not re.fullmatch(r"SCN-\d{3}", scenario_name):
             raise ValueError("无效场景标识")
+        if execution_mode not in ("fast", "realtime"):
+            raise ValueError("execution_mode 必须为 fast 或 realtime")
         run_id = uuid.uuid4().hex
         output_dir = os.path.join(self.output_root, run_id)
         os.makedirs(output_dir, exist_ok=False)
@@ -109,7 +114,7 @@ class LocalRunManager:
         process = self._ctx.Process(
             target=_worker_entry,
             args=(run_id, scenario_name, parameter_overrides or {},
-                  output_path, messages, stop_event),
+                  output_path, messages, stop_event, execution_mode),
             name=f"euv-run-{run_id[:8]}",
         )
         process.start()
