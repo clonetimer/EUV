@@ -27,3 +27,23 @@ def test_multiseed_runner_rejects_empty_or_duplicate_seed_list():
         run_fault_multiseed("SCN-005", seeds=[])
     with pytest.raises(ValueError, match="seeds"):
         run_fault_multiseed("SCN-005", seeds=[7, 7])
+
+
+
+def test_multiseed_runner_assigns_separate_hdf5_paths_per_seed(tmp_path, monkeypatch):
+    from euv_sim.workbench import fault_experiments
+
+    calls = []
+    def fake_comparison(scenario, execution_mode="fast", seed=None,
+                        baseline_h5=None, fault_h5=None):
+        calls.append((seed, baseline_h5, fault_h5))
+        return {"seed": seed, "drop_comparisons": [], "baseline": {},
+                "fault_run": {}}
+
+    monkeypatch.setattr(fault_experiments, "run_fault_comparison", fake_comparison)
+    result = run_fault_multiseed("SCN-005", [11, 22], output_root=str(tmp_path))
+    assert len(result["runs"]) == 2
+    assert len(calls) == 2
+    assert calls[0][1] != calls[1][1]
+    assert calls[0][2] != calls[1][2]
+    assert all((tmp_path / ("seed_" + str(seed))).is_dir() for seed in (11, 22))
