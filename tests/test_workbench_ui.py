@@ -130,3 +130,12 @@ def test_workbench_exposes_native_icd_system_topology_panel():
     assert 'id="systemTopology"' in html
     assert 'api("/api/topology")' in html
     assert "原生 ICD 拓扑" in html
+
+
+def test_system_topology_panel_uses_current_run_and_renders_runtime_state():
+    page = Path(__file__).parents[1] / "workbench" / "static" / "index.html"
+    html = page.read_text(encoding="utf-8")
+    assert '?run_id=' in html
+    assert "node.runtime" in html
+    assert "fault_injection" in html
+    assert "alarm" in html
