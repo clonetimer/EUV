@@ -17,3 +17,14 @@ def test_system_topology_contains_all_devices_and_only_native_icd_edges():
         "physical", "control", "measurement"
     }
     assert all(edge["signals"] for edge in topology["edges"])
+
+
+
+def test_topology_signal_roles_are_not_empty_and_edges_keep_signal_provenance():
+    topology = get_system_topology()
+    assert {edge["role"] for edge in topology["edges"]} == {
+        "physical", "control", "measurement"
+    }
+    assert all(edge["signals"] == sorted(edge["signals"]) for edge in topology["edges"])
+    assert all(edge["semantics"] == "interface_connection_not_causality"
+               for edge in topology["edges"])
