@@ -38,7 +38,7 @@ class WorkbenchState:
         with self.lock:
             self.runs[run_id] = {
                 "run_id": run_id, "scenario": scenario, "status": "starting",
-                "progress": None, "signals": {}, "alarms": [], "result": None,
+                "progress": None, "signals": {}, "signal_history": {}, "alarms": [], "result": None,
                 "error": None, "events": [],
             }
         return run_id
@@ -56,6 +56,17 @@ class WorkbenchState:
                     data = message.get("data", {})
                     state["progress"] = data
                     state["signals"] = data.get("signals", state["signals"])
+                    for name, sample in state["signals"].items():
+                        value = sample.get("value")
+                        if isinstance(value, (int, float)) and not isinstance(value, bool):
+                            history = state["signal_history"].setdefault(name, [])
+                            history.append({
+                                "time_s": sample.get("time_ns", 0) / 1e9,
+                                "value": value,
+                                "unit": sample.get("unit"),
+                                "quality": sample.get("quality", 0),
+                            })
+                            state["signal_history"][name] = history[-600:]
                     state["alarms"].extend(data.get("new_alarms", []))
                     state["events"].extend(data.get("events", []))
                     state["events"] = state["events"][-2000:]
