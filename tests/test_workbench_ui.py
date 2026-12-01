@@ -139,3 +139,14 @@ def test_system_topology_panel_uses_current_run_and_renders_runtime_state():
     assert "node.runtime" in html
     assert "fault_injection" in html
     assert "alarm" in html
+
+
+
+def test_topology_runtime_overlay_refreshes_during_active_run_and_shows_signal_coverage():
+    page = Path(__file__).parents[1] / "workbench" / "static" / "index.html"
+    html = page.read_text(encoding="utf-8")
+    assert "lastTopologyRefresh" in html
+    assert "observed_signal_count" in html
+    assert "interface_signal_count" in html
+    assert "usable_signal_count" in html
+    assert "telemetry_missing" in html
