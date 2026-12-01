@@ -225,7 +225,43 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, {"runs": list_history(self.state.output_root)})
             return
         if path == "/api/topology":
-            self._send(200, get_system_topology())
+            topology = get_system_topology()
+            query = parse_qs(urlparse(self.path).query)
+            run_id = query.get("run_id", [None])[0]
+            if run_id:
+                try:
+                    run_state = self.state.get(run_id)
+                    progress = run_state.get("progress") or {}
+                    sim_time = progress.get("sim_time_s")
+                    scenario = REGISTRY.get(run_state.get("scenario"))
+                    alarms = run_state.get("alarms") or []
+                    alarm_devices = {item.get("le_id") for item in alarms}
+                    active_faults = set()
+                    if scenario is not None and sim_time is not None:
+                        active_faults = {
+                            fault.le_id for fault in scenario.faults
+                            if fault.t_start <= float(sim_time) < fault.t_end
+                        }
+                    for node in topology["nodes"]:
+                        le_id = node["id"]
+                        node["runtime"] = {
+                            "run_id": run_id,
+                            "simulation_status": run_state.get("status"),
+                            "sim_time_s": sim_time,
+                            "fault_injection_active": le_id in active_faults,
+                            "alarm_active": le_id in alarm_devices,
+                            "state": (
+                                "alarm" if le_id in alarm_devices else
+                                "fault_injection" if le_id in active_faults else
+                                "running" if run_state.get("status") in ("running", "started") else
+                                "completed" if run_state.get("status") in ("completed", "stopped") else
+                                "idle"
+                            ),
+                        }
+                except KeyError:
+                    self._send(404, {"error": "run_id 不存在"})
+                    return
+            self._send(200, topology)
             return
         if path.startswith("/api/history/") and "/drops/" in path:
             parts = path.strip("/").split("/")
