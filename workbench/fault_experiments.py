@@ -196,6 +196,7 @@ def run_fault_multiseed(
     scenario_name: str,
     seeds: list[int],
     execution_mode: str = "fast",
+    output_root: str | None = None,
 ) -> dict:
     """Run paired baseline/fault experiments over explicit independent seeds.
 
@@ -205,10 +206,19 @@ def run_fault_multiseed(
     """
     if not seeds or len(set(seeds)) != len(seeds):
         raise ValueError("seeds 必须是非空且不重复的整数列表")
-    runs = [
-        run_fault_comparison(scenario_name, execution_mode=execution_mode, seed=int(seed))
-        for seed in seeds
-    ]
+    from pathlib import Path
+    root = Path(output_root) if output_root is not None else None
+    runs = []
+    for seed in seeds:
+        kwargs = {}
+        if root is not None:
+            seed_root = root / ('seed_' + str(int(seed)))
+            seed_root.mkdir(parents=True, exist_ok=True)
+            kwargs = {'baseline_h5': str(seed_root / 'baseline.h5'),
+                      'fault_h5': str(seed_root / 'fault.h5')}
+        runs.append(run_fault_comparison(
+            scenario_name, execution_mode=execution_mode, seed=int(seed), **kwargs
+        ))
     groups: dict[tuple[str, str], list[dict]] = {}
     for run in runs:
         for row in run["drop_comparisons"]:
