@@ -34,10 +34,14 @@ class WorkbenchState:
         if scenario not in {item["name"] for item in list_scenarios()}:
             raise ValueError(f"未知仿真场景: {scenario}")
         overrides = validate_parameter_overrides(overrides)
-        run_id = self.manager.start(scenario, overrides)
+        execution_mode = request.get("execution_mode", "fast")
+        if execution_mode not in ("fast", "realtime"):
+            raise ValueError("execution_mode 必须为 fast 或 realtime")
+        run_id = self.manager.start(scenario, overrides, execution_mode=execution_mode)
         with self.lock:
             self.runs[run_id] = {
                 "run_id": run_id, "scenario": scenario, "status": "starting",
+                "execution_mode": execution_mode,
                 "progress": None, "signals": {}, "signal_history": {}, "alarms": [], "result": None,
                 "error": None, "events": [],
             }
