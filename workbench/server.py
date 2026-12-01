@@ -124,7 +124,7 @@ class WorkbenchState:
                     seed = seeds[0]
                     result = run_fault_comparison(scenario, baseline_h5=str(root / ('baseline_seed_' + str(seed) + '.h5')), fault_h5=str(root / ('fault_seed_' + str(seed) + '.h5')), execution_mode=execution_mode, seed=seed)
                 else:
-                    result = run_fault_multiseed(scenario, seeds, execution_mode)
+                    result = run_fault_multiseed(scenario, seeds, execution_mode, output_root=str(root))
                 with self.lock:
                     self.experiments[task_id]['result'] = result
                     self.experiments[task_id]['status'] = 'completed'
