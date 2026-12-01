@@ -27,6 +27,7 @@ def prepare_run(
     track_signals: Optional[list[str]] = None,
     execution_mode: str = "fast",
     realtime_speed: float = 1.0,
+    seed: Optional[int] = None,
 ) -> tuple[SimBundle, Any]:
     """Build a validated simulation bundle from a registered scenario."""
     if scenario_name not in REGISTRY:
@@ -44,7 +45,7 @@ def prepare_run(
     bundle = build_sim(
         t_end=scenario.t_end,
         dt_macro=scenario.dt_macro,
-        seed=scenario.seed,
+        seed=scenario.seed if seed is None else int(seed),
         params=params,
         out_h5=out_h5,
         scenario_name=scenario.name,
