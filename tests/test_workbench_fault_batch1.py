@@ -40,3 +40,22 @@ def test_fault_sample_collector_deduplicates_unchanged_bus_snapshot():
     observe(update)
     observe(update)
     assert len(rows) == 1
+
+
+def test_scn004_per_drop_prepulse_energy_pairs_by_drop_id():
+    from euv_sim.workbench.fault_experiments import run_fault_comparison
+    result = run_fault_comparison("SCN-004")
+    row = next(x for x in result["drop_comparisons"] if x["fault_code"] == "PP-F02" and x["signal"] == "PP_ENERGY_ACT")
+    assert row["status"] == "paired"
+    assert row["matched_drop_ids"] > 10
+    assert row["paired_delta_median"] < 0
+    assert all("drop_id" in item for item in row["paired"])
+
+
+def test_scn005_per_drop_conversion_efficiency_pairs_by_drop_id():
+    from euv_sim.workbench.fault_experiments import run_fault_comparison
+    result = run_fault_comparison("SCN-005")
+    row = next(x for x in result["drop_comparisons"] if x["fault_code"] == "PL-F01" and x["signal"] == "EUV_CE")
+    assert row["status"] == "paired"
+    assert row["matched_drop_ids"] > 10
+    assert row["paired_delta_median"] < 0
