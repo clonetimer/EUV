@@ -27,8 +27,7 @@ def test_workbench_page_contains_required_equipment_and_realtime_controls():
 def test_workbench_equipment_signal_map_only_references_catalog_signals():
     page = Path(__file__).parents[1] / "workbench" / "static" / "index.html"
     html = page.read_text(encoding="utf-8")
-    block = re.search(r'const signalMap=\{(.*?)
-\};', html, re.S)
+    block = re.search(r'const signalMap=\\{([\\s\\S]*?)\\};', html)
     assert block, "signalMap not found in workbench page"
     mapped = set(re.findall(r'"([A-Z][A-Z0-9_]+)"', block.group(1)))
     available = {item["name"] for item in list_signals()}
