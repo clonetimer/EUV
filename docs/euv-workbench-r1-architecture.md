@@ -208,3 +208,13 @@ R1 不重写 14 个逻辑设备，不改变 EUV-SRC-SIM-ICD-001，不引入新�
 - 多种子结果表按种子展开，避免只显示汇总而无法追溯单个种子的逐滴记录。
 - 实验任务清单持久化到 fault-experiments/{task_id}/task.json，采用 fsync + 原子替换；重启时恢复 completed/failed，running 标记 interrupted。
 - 新增任务清单写入/恢复和非法 task_id 路径校验测试；当前 head 的最新 CI 待确认。
+
+
+## 单个 DROP_ID 工艺链回放（本轮）
+
+- Actions Run #290 通过：实验 UI/API、持久化恢复、Python 回归和 JavaScript 语法检查通过。
+- 新增 `read_drop_chain(root, run_id, drop_id)`，从 `/pulses/{DROP_ID}` 读取液滴状态、预脉冲、靶状态、主脉冲、EUV源、收集/中间焦点、计量和质量标记，并关联该 DROP_ID 的调度事件与报警。
+- 新增只读 API：GET `/api/history/{run_id}/drops/{drop_id}`。
+- HDF5 中没有单独归档的液滴测量 section 会明确显示“未归档”，不把质量标记冒充 LE-02 测量数据。
+- 历史回放面板新增 DROP_ID 选择器和阶段卡片，时间游标只列出已生成并归档的液滴。
+- 新增回放服务测试和 UI 控件契约测试；最新代码提交后需重新执行 CI。
