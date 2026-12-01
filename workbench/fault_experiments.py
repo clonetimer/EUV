@@ -116,6 +116,7 @@ def run_fault_comparison(
     baseline_h5: str | None = None,
     fault_h5: str | None = None,
     execution_mode: str = "fast",
+    seed: int | None = None,
 ) -> dict:
     """Run matched no-fault and fault-injected simulations and compare signals."""
     if scenario_name not in REGISTRY:
@@ -130,7 +131,7 @@ def run_fault_comparison(
     baseline_bundle, baseline_obj = prepare_run(
         scenario_name, out_h5=baseline_h5,
         progress_callback=_collecting_callback(baseline_rows),
-        execution_mode=execution_mode,
+        execution_mode=execution_mode, seed=seed,
     )
     # Replace the scenario faults only in this comparison baseline.
     baseline_bundle.ctx.faults = FaultBus()
@@ -140,7 +141,7 @@ def run_fault_comparison(
     fault_bundle, fault_obj = prepare_run(
         scenario_name, out_h5=fault_h5,
         progress_callback=_collecting_callback(fault_rows),
-        execution_mode=execution_mode,
+        execution_mode=execution_mode, seed=seed,
     )
     fault_result = execute_run(fault_bundle, fault_obj)
 
@@ -176,7 +177,7 @@ def run_fault_comparison(
     return {
         "scenario": scenario_name,
         "method": "paired_same_seed_baseline_vs_fault",
-        "seed": int(scenario.seed),
+        "seed": int(scenario.seed if seed is None else seed),
         "execution_mode": execution_mode,
         "baseline": baseline_result,
         "fault_run": fault_result,
