@@ -30,6 +30,7 @@ def _worker_entry(
     """Spawn-safe process entry point; all simulation objects stay in child."""
     try:
         last_emit = [0.0]
+        pending_alarms: list[dict] = []
 
         def observe(update: dict) -> None:
             if stop_event.is_set():
@@ -38,11 +39,15 @@ def _worker_entry(
                 if scheduler is not None:
                     scheduler.request_stop()
             # Coalesce fast simulations to a maximum of ~10 telemetry updates/s.
-            # Always preserve lifecycle transitions and the final snapshot.
+            # Accumulate alarms across suppressed samples so none are lost.
+            pending_alarms.extend(update.get("new_alarms", []))
             now = time.monotonic()
             phase = update.get("phase")
             if phase in ("started", "completed", "stopped") or now - last_emit[0] >= 0.1:
-                messages.put({"type": "progress", "run_id": run_id, "data": update})
+                payload = dict(update)
+                payload["new_alarms"] = list(pending_alarms)
+                pending_alarms.clear()
+                messages.put({"type": "progress", "run_id": run_id, "data": payload})
                 last_emit[0] = now
 
         holder: dict = {}
