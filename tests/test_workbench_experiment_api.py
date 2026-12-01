@@ -31,3 +31,38 @@ def test_fault_experiment_api_rejects_duplicate_seeds_and_baseline_scenario(tmp_
         state.start_fault_experiment({"scenario_name": "SCN-005", "mode": "multi_seed", "seeds": [1, 1]})
     with pytest.raises(ValueError, match="故障的场景"):
         state.start_fault_experiment({"scenario_name": "SCN-001", "mode": "single"})
+
+
+
+def test_completed_experiment_task_is_restored_after_state_recreation(tmp_path, monkeypatch):
+    def fake_run(scenario, baseline_h5=None, fault_h5=None, execution_mode="fast", seed=None):
+        return {"scenario": scenario, "seed": seed, "drop_comparisons": []}
+
+    monkeypatch.setattr(server, "run_fault_comparison", fake_run)
+    first = WorkbenchState(output_root=str(tmp_path))
+    task_id = first.start_fault_experiment({"scenario_name": "SCN-005", "mode": "single", "seed": 321})
+    deadline = time.monotonic() + 3
+    task = first.get_fault_experiment(task_id)
+    while task["status"] == "running" and time.monotonic() < deadline:
+        time.sleep(0.01)
+        task = first.get_fault_experiment(task_id)
+    assert task["status"] == "completed"
+
+    restarted = WorkbenchState(output_root=str(tmp_path))
+    restored = restarted.get_fault_experiment(task_id)
+    assert restored["status"] == "completed"
+    assert restored["result"]["seed"] == 321
+
+
+def test_running_experiment_is_marked_interrupted_after_restart(tmp_path):
+    state = WorkbenchState(output_root=str(tmp_path))
+    task_id = "a" * 32
+    task = {"task_id": task_id, "scenario": "SCN-005", "mode": "single",
+            "status": "running", "result": None, "error": None}
+    state.experiments[task_id] = task
+    state._persist_experiment(task)
+
+    restarted = WorkbenchState(output_root=str(tmp_path))
+    restored = restarted.get_fault_experiment(task_id)
+    assert restored["status"] == "interrupted"
+    assert "HDF5" in restored["error"]
