@@ -56,7 +56,9 @@ def execute_run(bundle: SimBundle, scenario: Any) -> dict:
     run(bundle)
     acceptance = "not_defined"
     acceptance_message = None
-    if scenario.accept is not None:
+    if bundle.sched.stopped:
+        acceptance = "not_run_stopped"
+    elif scenario.accept is not None:
         try:
             scenario.accept(bundle)
             acceptance = "passed"
