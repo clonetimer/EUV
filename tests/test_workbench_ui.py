@@ -65,3 +65,12 @@ def test_workbench_exposes_fault_experiment_runner_and_drop_pair_viewer():
     for token in ("startExperiment", "dropPairSelect", "paired_delta_median",
                   "跨随机种子汇总", "导出实验 JSON", "/api/experiments"):
         assert token in html
+
+
+def test_workbench_replay_exposes_drop_id_chain_selector_and_stage_view():
+    page = Path(__file__).parents[1] / "workbench" / "static" / "index.html"
+    html = page.read_text(encoding="utf-8")
+    assert 'id="replayDropSelect"' in html
+    assert 'id="dropChainView"' in html
+    assert "/drops/" in html
+    assert "loadDropChain" in html
