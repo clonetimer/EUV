@@ -12,7 +12,7 @@ def test_workbench_page_contains_required_equipment_and_realtime_controls():
         "fastMode", "realtimeMode", "modeNote", "euvVisual", "equipmentList",
         "equipmentDetail", "chartEnergy", "chartPressure", "timeline",
         "stage-droplet", "stage-prepulse", "stage-mainpulse", "stage-plasma",
-        "stage-collector", "stage-metrology", "stage-vacuum",
+        "stage-collector", "stage-metrology", "stage-vacuum",\n        "historyList", "loadHistory", "replayPanel", "replaySlider",\n        "replayPlay", "replayPause", "replayEnd", "replayTimeline",
     }
     ids = re.findall(r'\bid="([^"]+)"', html)
     assert required_ids.issubset(set(ids))
