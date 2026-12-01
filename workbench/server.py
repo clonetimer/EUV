@@ -19,7 +19,7 @@ from .catalog import (
     validate_parameter_overrides,
 )
 from .worker import LocalRunManager
-from .replay import list_history, read_replay, read_drop_chain
+from .replay import list_history, read_replay, read_drop_chain, compare_drop_chain_archives
 from .fault_experiments import run_fault_comparison, run_fault_multiseed
 from ..scenarios import REGISTRY
 import uuid
@@ -244,6 +244,35 @@ class Handler(BaseHTTPRequestHandler):
             except FileNotFoundError:
                 self._send(404, {"error": "仿真归档不存在"})
             except (ValueError, OSError) as exc:
+                self._send(400, {"error": str(exc)})
+            return
+        if path.startswith("/api/experiments/") and "/drops/" in path and path.endswith("/compare"):
+            parts = path.strip("/").split("/")
+            try:
+                task_id, seed, drop_id = parts[2], int(parts[4]), int(parts[5])
+                if not re.fullmatch(r"[0-9a-f]{32}", task_id):
+                    raise ValueError("invalid task_id")
+                root = (Path(self.state.output_root) / "fault-experiments" / task_id).resolve()
+                if root.parent != (Path(self.state.output_root) / "fault-experiments").resolve():
+                    raise ValueError("invalid task path")
+                manifest = json.loads((root / "task.json").read_text(encoding="utf-8"))
+                if manifest.get("status") != "completed":
+                    raise ValueError("experiment task is not completed")
+                if manifest.get("mode") == "single":
+                    baseline_path = root / ("baseline_seed_" + str(seed) + ".h5")
+                    fault_path = root / ("fault_seed_" + str(seed) + ".h5")
+                else:
+                    baseline_path = root / ("seed_" + str(seed)) / "baseline.h5"
+                    fault_path = root / ("seed_" + str(seed)) / "fault.h5"
+                if not baseline_path.is_file() or not fault_path.is_file():
+                    raise FileNotFoundError("paired HDF5 archive missing")
+                result = compare_drop_chain_archives(baseline_path, fault_path, drop_id)
+                self._send(200, result)
+            except FileNotFoundError:
+                self._send(404, {"error": "experiment archive or DROP_ID not found"})
+            except KeyError as exc:
+                self._send(404, {"error": str(exc)})
+            except (ValueError, OSError, IndexError) as exc:
                 self._send(400, {"error": str(exc)})
             return
         if path.startswith("/api/experiments/"):
