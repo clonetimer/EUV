@@ -110,3 +110,25 @@ def test_bus_snapshot_preserves_sample_metadata_without_exposing_mutable_store()
     assert snapshot["PRESSURE"]["usable"] is True
     snapshot["PRESSURE"]["value"] = -1
     assert bus.value("PRESSURE") == 12.5
+
+
+
+def test_prepare_run_uses_registered_scenario_and_validated_overrides():
+    from euv_sim.workbench.service import prepare_run
+
+    bundle, scenario = prepare_run(
+        "SCN-002",
+        {"LE-01": {"f_drop_sp_Hz": 125.0}},
+        out_h5=None,
+    )
+    assert scenario.name == "SCN-002"
+    assert bundle.ctx.params["LE-01"]["f_drop_sp_Hz"] == 125.0
+    assert bundle.ctx.params["LE-12"]["E_if_sp_J"] > 0
+    assert bundle.archiver.run_metadata["scenario"] == "SCN-002"
+
+
+def test_prepare_run_rejects_unknown_scenario_before_building():
+    from euv_sim.workbench.service import prepare_run
+
+    with pytest.raises(ValueError, match="未知仿真场景"):
+        prepare_run("SCN-999")
