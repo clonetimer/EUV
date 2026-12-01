@@ -198,3 +198,13 @@ R1 不重写 14 个逻辑设备，不改变 EUV-SRC-SIM-ICD-001，不引入新�
 - 多种子结果界面按种子展开 DROP_ID 配对表，不再把多种子结果误显示为空表；DROP_ID 选择器的身份键同时包含 seed 和 drop_id，避免不同种子 DROP_ID 重复时互相覆盖。
 - 新增任务恢复测试，覆盖 completed 恢复与 running -> interrupted 转换。
 - 当前 interrupted 任务不自动续跑，避免服务重启后重复执行或覆盖已有 HDF5；用户可在确认归档状态后重新发起实验。
+
+
+## 本轮产品化收口补充
+
+- Actions Run #284 已通过：当前实验工作台 API/UI 初版及 JavaScript 语法检查通过。
+- Run #267 的 49/50 失败已定位为 UI 契约测试错误检查后端函数名；测试现已改为检查真实的 startExperiment 控件。
+- 逐滴详情视图修复字段重名，故障代码、故障值、基线值分别存储；选择键使用 seed + DROP_ID。
+- 多种子结果表按种子展开，避免只显示汇总而无法追溯单个种子的逐滴记录。
+- 实验任务清单持久化到 fault-experiments/{task_id}/task.json，采用 fsync + 原子替换；重启时恢复 completed/failed，running 标记 interrupted。
+- 新增任务清单写入/恢复和非法 task_id 路径校验测试；当前 head 的最新 CI 待确认。
