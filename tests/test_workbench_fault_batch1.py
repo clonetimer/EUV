@@ -27,3 +27,16 @@ def test_scn004_prepulse_extraction_fault_reduces_actual_prepulse_energy():
     assert row["fault"]["count"] > 10
     assert row["delta"] < 0
     assert row["interpretation"] == "descriptive_only"
+
+
+def test_fault_sample_collector_deduplicates_unchanged_bus_snapshot():
+    from euv_sim.workbench.fault_experiments import _collecting_callback
+
+    rows = []
+    observe = _collecting_callback(rows)
+    update = {"sim_time_s": 0.1, "signals": {"DG_DROP_DIAM": {
+        "value": 2.5e-6, "time_ns": 100000000, "quality": 0, "usable": True
+    }}}
+    observe(update)
+    observe(update)
+    assert len(rows) == 1
