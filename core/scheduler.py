@@ -96,6 +96,7 @@ class Scheduler:
         # Workbench hooks are opt-in; with no callback the native execution
         # path retains its original behaviour and incurs no observer overhead.
         self.progress_callback: Optional[Callable[[Dict[str, Any]], None]] = None
+        self.stop_check: Optional[Callable[[], bool]] = None
         self.stop_requested = False
         self.stopped = False
         self._observed_alarm_count = 0
@@ -106,6 +107,9 @@ class Scheduler:
     ) -> None:
         """Register an optional read-only progress observer."""
         self.progress_callback = callback
+
+    def set_stop_check(self, callback: Optional[Callable[[], bool]]) -> None:
+        self.stop_check = callback
 
     def request_stop(self) -> None:
         """Request cooperative stop at the next macro-step boundary."""
@@ -149,7 +153,11 @@ class Scheduler:
         if le01 is not None and hasattr(le01, "schedule_first_droplet"):
             le01.schedule_first_droplet()
 
-        while self.t < self.t_end and not self.stop_requested:
+        while self.t < self.t_end:
+            if self.stop_check is not None and self.stop_check():
+                self.request_stop()
+            if self.stop_requested:
+                break
             t_next = min(self.t + self.dt_macro, self.t_end)
             # 0) advance correlated random processes (manual 7.3) before the
             #    slow dynamics read them this macro step
