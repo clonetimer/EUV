@@ -92,9 +92,57 @@ h1{font-size:19px;margin:0 0 4px}h2{font-size:15px;margin:0 0 14px}p{color:var(-
 <section class="panel"><h2>仿真结果摘要</h2><div id="result" class="result">完成仿真后显示运行摘要、验收状态和质量账本。</div></section>
 </div></main>
 <script>
-const $=id=>document.getElementById(id);let catalog=null,selected=null,overrides={},runId=null,polling=null,lastStatus="";
+const $=id=>document.getElementById(id);let catalog=null,selected=null,overrides={},runId=null,polling=null,lastStatus="",runMode="fast",selectedDevice="LE-07";
+const equipment=[
+ ["LE-01","锡滴发生器","生成并调节锡液滴","DG_DROP_DIAM","DG_HEALTH"],
+ ["LE-02","液滴测量","测量液滴位置、速度与直径","MEAS_DROP_POS","MEAS_DROP_QUALITY"],
+ ["LE-03","预脉冲激光","对液滴实施预脉冲整形","PP_ENERGY_ACT"],
+ ["LE-04","主脉冲激光","触发主激光脉冲","MP_ENERGY_ACT"],
+ ["LE-05","光束传输","传输并聚焦激光束","PATH_TRANSMISSION","FOCUS_POS"],
+ ["LE-06","靶流体整形","形成适合主脉冲作用的靶形态","TARGET_RADIUS","TARGET_HIT_OFFSET"],
+ ["LE-07","等离子体与EUV辐射","产生13.5 nm带内EUV辐射","EUV_E_INBAND","EUV_CE"],
+ ["LE-08","收集镜与中间焦点","收集EUV并传输至中间焦点","IF_E_INBAND","COLL_R_REL"],
+ ["LE-09","碎屑缓解","控制碎屑沉积与收集镜污染","CLEAN_EFF","COLL_SN_THICK"],
+ ["LE-10","真空与热管理","维持真空环境与热状态","PRESSURE_ZONES","THERMAL_NODES"],
+ ["LE-11","EUV计量","测量中间焦点EUV能量","MEAS_E_INBAND","MEAS_UC"],
+ ["LE-12","系统控制器","协调设备时序与剂量闭环","SOURCE_STATE","SOURCE_HEALTH"],
+ ["LE-13","安全联锁","管理激光许可与联锁状态","PERMIT_LASER","INTERLOCK_WORD"],
+ ["LE-14","中间焦点负载","接收并记录交付剂量","DOSE_DELIVERED","SOURCE_READY"]
+];
+const signalMap={
+ "LE-01":["DG_DROP_DIAM","DG_HEALTH"],"LE-02":["MEAS_DROP_POS","MEAS_DROP_QUALITY"],
+ "LE-03":["PP_ENERGY_ACT"],"LE-04":["MP_ENERGY_ACT"],"LE-05":["PATH_TRANSMISSION","FOCUS_POS"],
+ "LE-06":["TARGET_RADIUS","TARGET_HIT_OFFSET"],"LE-07":["EUV_E_INBAND","EUV_CE"],
+ "LE-08":["IF_E_INBAND","COLL_R_REL"],"LE-09":["CLEAN_EFF","COLL_SN_THICK"],
+ "LE-10":["PRESSURE_ZONES","THERMAL_NODES"],"LE-11":["MEAS_E_INBAND","MEAS_UC"],
+ "LE-12":["SOURCE_STATE","SOURCE_HEALTH"],"LE-13":["PERMIT_LASER","INTERLOCK_WORD"],
+ "LE-14":["DOSE_DELIVERED","SOURCE_READY"]
+};
+
 const fmt=(v,n=5)=>typeof v==="number"?(Math.abs(v)>=1000?v.toFixed(1):v.toPrecision(n)):String(v);
 async function api(url,opts={}){const r=await fetch(url,{headers:{"Content-Type":"application/json"},...opts});const j=await r.json();if(!r.ok)throw new Error(j.error||r.statusText);return j}
+
+function iconSvg(i){const shapes=[
+ '<path d="M22 5v7m0 0l-4-4m4 4l4-4M12 14c-5 0-7 3-7 6h14c0-3-2-6-7-6z"/><circle cx="12" cy="8" r="3"/>',
+ '<rect x="4" y="5" width="16" height="14" rx="3"/><path d="M8 9h8M8 13h5M22 8l-2 2m2 4l-2-2"/>',
+ '<rect x="3" y="8" width="5" height="8" rx="1"/><path d="M8 12h13M16 8l5 4-5 4"/>',
+ '<rect x="3" y="8" width="5" height="8" rx="1"/><path d="M8 12h13M16 6l5 6-5 6"/>',
+ '<path d="M3 18L20 6M7 21L24 9"/><circle cx="7" cy="18" r="2"/><circle cx="20" cy="6" r="2"/>',
+ '<path d="M4 15c4-9 12-9 16 0M4 15h16M7 15l2 5h6l2-5"/>',
+ '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 1v4M23 12h-4"/>',
+ '<path d="M3 12a9 9 0 0118 0M6 12a6 6 0 0112 0M9 12a3 3 0 016 0M12 12v9"/>',
+ '<path d="M4 6h16M6 6v12m12-12v12M4 18h16M8 10l8 4m-8 0l8-4"/>',
+ '<circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16M7 7l10 10"/>',
+ '<circle cx="12" cy="12" r="8"/><path d="M12 4v8l5 3"/>',
+ '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h4"/>',
+ '<path d="M12 3l9 17H3z"/><path d="M12 9v5m0 3v1"/>',
+ '<rect x="4" y="6" width="16" height="12" rx="2"/><path d="M8 10h8M8 14h5"/>'
+ ];return '<svg class="equip-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+shapes[i]+'</svg>'}
+function renderEquipment(signals={},alarms=[]){const root=$("equipmentList");root.innerHTML="";equipment.forEach((d,i)=>{const observed=signalMap[d[0]].some(k=>signals[k]);const alarm=alarms.some(a=>a.le_id===d[0]);const b=document.createElement("button");b.type="button";b.className="equipment-card";b.dataset.observed=String(observed);b.dataset.alarm=String(alarm);b.setAttribute("aria-pressed",String(selectedDevice===d[0]));b.innerHTML=iconSvg(i)+'<span><b>'+d[1]+'</b><small>'+d[0]+' · '+(observed?"有实时采样":"未观测")+'</small></span><i class="led"></i>';b.onclick=()=>{selectedDevice=d[0];renderEquipment(signals,alarms);renderEquipmentDetail(signals)};root.appendChild(b)});renderEquipmentDetail(signals)}
+function renderEquipmentDetail(signals={}){const d=equipment.find(x=>x[0]===selectedDevice);if(!d)return;const root=$("equipmentDetail");const vals=signalMap[d[0]].filter(k=>signals[k]).map(k=>k+" = "+fmt(signals[k].value)+" "+(signals[k].unit||""));root.textContent=d[0]+" · "+d[1]+"： "+d[2]+(vals.length?"；当前观测："+vals.join("；"):"；当前暂无该设备对应的有效采样。")}
+function setMode(mode){runMode=mode;$("fastMode").setAttribute("aria-pressed",String(mode==="fast"));$("realtimeMode").setAttribute("aria-pressed",String(mode==="realtime"));$("modeNote").textContent=mode==="realtime"?"实时模式：仿真时间按 1× 墙钟推进，设备动画随运行状态和事件数据启停；较长场景需要等待对应真实时长。":"快速模式：按计算机可用速度执行，适合场景验收与批量实验。"}
+function updateVisualMode(status){const active=runMode==="realtime"&&status==="running";$("euvVisual").classList.toggle("realtime-active",active);$("visualState").textContent=active?"实时运行 · 1×":status==="completed"?"运行完成":status==="stopped"?"已停止":status==="failed"?"运行失败":"待机"}
+
 function renderScenarios(){const root=$("scenarios");root.innerHTML="";catalog.scenarios.forEach(s=>{const el=document.createElement("div");el.className="scenario"+(selected===s.name?" selected":"");el.innerHTML='<strong>'+s.name+'</strong> <span class="tag">'+(s.category==="fault"?"故障注入":"基准场景")+'</span><small>'+s.description+'</small><small>时长 '+s.t_end_s+' s · 宏步长 '+s.dt_macro_s+' s · '+(s.has_acceptance?"有验收断言":"未定义故障效果验收")+'</small>';el.onclick=()=>{selected=s.name;overrides={};renderScenarios();renderOverrides()};root.appendChild(el)})}
 function renderDevices(){const root=$("devices");root.innerHTML="";catalog.devices.forEach(d=>{const el=document.createElement("div");el.className="device";el.innerHTML='<b>'+d.le_id+'</b>'+d.name+'<div class="muted" style="margin-top:5px">已接入</div>';root.appendChild(el)})}
 function renderParamInfo(){const p=catalog.parameters.find(x=>x.path===$("paramSelect").value);$("paramInfo").textContent=p?p.path+" · "+(p.unit||"单位未声明")+" · 默认 "+p.default:"请选择参数";$("paramValue").value=p&&typeof p.default==="number"?p.default:""}
@@ -104,12 +152,13 @@ function drawChart(canvasId,items,label){const canvas=$(canvasId);const ctx=canv
 function renderCharts(history){drawChart("chartEnergy",history.EUV_E_INBAND||[],"J");drawChart("chartPressure",history.PRESSURE_ZONES||[],"Pa")}
 function renderEvents(items){const root=$("timeline");root.innerHTML="";if(!items.length){root.innerHTML='<p class="muted sub">暂无事件记录。</p>';return}items.slice(-80).reverse().forEach(e=>{const el=document.createElement("div");el.className="alarm";el.style.borderLeftColor="var(--accent)";el.textContent=e.time_s.toFixed(6)+" s · "+e.kind+" · DROP_ID "+(e.drop_id??"—")+" · #"+e.sequence;root.appendChild(el)})}
 function renderAlarms(items){$("alarms").textContent=items.length;const root=$("alarmList");root.innerHTML="";if(!items.length){root.innerHTML='<p class="muted sub">暂无报警记录。</p>';return}items.slice(-30).reverse().forEach(a=>{const el=document.createElement("div");el.className="alarm";el.textContent=(a.time_s??0).toFixed(4)+" s · "+a.le_id+" · "+a.code+" · "+a.message;root.appendChild(el)})}
-async function refresh(){if(!runId)return;try{const s=await api("/api/runs/"+runId);const p=s.progress||{};$("progress").textContent=p.progress===undefined?"—":(p.progress*100).toFixed(1)+"%";$("simtime").textContent=p.sim_time_s===undefined?"—":p.sim_time_s.toFixed(3)+" s";$("events").textContent=p.events_processed??"—";$("progressbar").style.width=((p.progress||0)*100)+"%";$("runStatus").textContent="运行状态："+s.status;$("runMessage").textContent="Run ID: "+runId;$("stop").disabled=!["running","started","starting"].includes(s.status);renderSignals(s.signals||{});renderCharts(s.signal_history||{});renderEvents(s.events||[]);renderAlarms(s.alarms||[]);if(s.result)$("result").textContent=JSON.stringify(s.result,null,2);if(s.error)$("result").textContent="运行失败： "+s.error+(s.traceback?"\n\n"+s.traceback:"");if(["completed","stopped","failed"].includes(s.status)){clearInterval(polling);polling=null;$("start").disabled=false;$("stop").disabled=true}}catch(e){$("runMessage").textContent=e.message}}
+async function refresh(){if(!runId)return;try{const s=await api("/api/runs/"+runId);const p=s.progress||{};$("progress").textContent=p.progress===undefined?"—":(p.progress*100).toFixed(1)+"%";$("simtime").textContent=p.sim_time_s===undefined?"—":p.sim_time_s.toFixed(3)+" s";$("events").textContent=p.events_processed??"—";$("progressbar").style.width=((p.progress||0)*100)+"%";$("runStatus").textContent="运行状态："+s.status;$("runMessage").textContent="Run ID: "+runId;$("stop").disabled=!["running","started","starting"].includes(s.status);renderSignals(s.signals||{});renderCharts(s.signal_history||{});renderEvents(s.events||[]);renderAlarms(s.alarms||[]);renderEquipment(s.signals||{},s.alarms||[]);updateVisualMode(s.status);if(s.result)$("result").textContent=JSON.stringify(s.result,null,2);if(s.error)$("result").textContent="运行失败： "+s.error+(s.traceback?"\n\n"+s.traceback:"");if(["completed","stopped","failed"].includes(s.status)){clearInterval(polling);polling=null;$("start").disabled=false;$("stop").disabled=true}}catch(e){$("runMessage").textContent=e.message}}
 async function init(){try{catalog=await api("/api/catalog");$("connection").textContent="仿真服务已连接";$("connection").style.color="var(--good)";selected=catalog.scenarios[0]?.name;renderScenarios();renderDevices();const ps=catalog.parameters.filter(p=>p.editable);$("paramSelect").innerHTML=ps.map(p=>'<option value="'+p.path+'">'+p.path+' ('+(p.unit||"单位未声明")+')</option>').join("");$("paramSelect").onchange=renderParamInfo;renderParamInfo()}catch(e){$("connection").textContent="服务不可用";$("runMessage").textContent=e.message}}
+$("fastMode").onclick=()=>setMode("fast");$("realtimeMode").onclick=()=>setMode("realtime");
 $("addParam").onclick=()=>{const p=catalog.parameters.find(x=>x.path===$("paramSelect").value);const v=Number($("paramValue").value);if(!p||!Number.isFinite(v))return;const [le,key]=p.path.split(".");(overrides[le]??={})[key]=v;renderOverrides()};
 $("clearParams").onclick=()=>{overrides={};renderOverrides()};
-$("start").onclick=async()=>{if(!selected)return;try{$("start").disabled=true;$("result").textContent="仿真运行中…";const r=await api("/api/runs",{method:"POST",body:JSON.stringify({scenario_name:selected,parameter_overrides:overrides})});runId=r.run_id;$("stop").disabled=false;if(polling)clearInterval(polling);polling=setInterval(refresh,500);refresh()}catch(e){$("start").disabled=false;$("runMessage").textContent=e.message}};
+$("start").onclick=async()=>{if(!selected)return;try{$("start").disabled=true;$("result").textContent="仿真运行中…";const r=await api("/api/runs",{method:"POST",body:JSON.stringify({scenario_name:selected,parameter_overrides:overrides,execution_mode:runMode})});runId=r.run_id;$("stop").disabled=false;if(polling)clearInterval(polling);polling=setInterval(refresh,500);refresh()}catch(e){$("start").disabled=false;$("runMessage").textContent=e.message}};
 $("stop").onclick=async()=>{if(!runId)return;try{await api("/api/runs/"+runId+"/stop",{method:"POST",body:"{}"});$("runMessage").textContent="已请求协作式停止，将在当前宏步结束后停止。"}catch(e){$("runMessage").textContent=e.message}};
-init();
+setMode("fast");init();
 </script>
 </body></html>
