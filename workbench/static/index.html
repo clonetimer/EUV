@@ -8,6 +8,39 @@
 *{box-sizing:border-box}body{margin:0}header{padding:20px 28px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;background:#121c29;position:sticky;top:0;z-index:2}
 h1{font-size:19px;margin:0 0 4px}h2{font-size:15px;margin:0 0 14px}p{color:var(--muted);margin:0}.sub{font-size:12px}.wrap{max-width:1440px;margin:auto;padding:22px;display:grid;gap:18px;grid-template-columns:minmax(280px,360px) 1fr}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:17px;min-width:0}.stack{display:grid;gap:14px}.field{display:grid;gap:6px;margin:12px 0}label{font-size:12px;color:var(--muted)}select,input{width:100%;padding:10px 11px;border-radius:8px;border:1px solid var(--line);background:#111b28;color:#e8edf5}button{border:0;border-radius:8px;padding:10px 14px;font-weight:600;cursor:pointer;background:var(--accent);color:#0d1723}button.secondary{background:#29394d;color:#e8edf5}button.danger{background:#59343a;color:#ffe4e4}button:disabled{opacity:.45;cursor:not-allowed}.actions{display:flex;gap:8px;flex-wrap:wrap}.scenarios{display:grid;gap:8px}.scenario{border:1px solid var(--line);border-radius:9px;padding:11px;cursor:pointer}.scenario.selected{border-color:var(--accent);background:#1d3048}.scenario strong{font-size:13px}.scenario small{display:block;color:var(--muted);margin-top:4px;line-height:1.5}.tag{font-size:10px;color:var(--muted);border:1px solid var(--line);padding:3px 6px;border-radius:20px}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.metric{background:#111b28;border:1px solid var(--line);border-radius:9px;padding:12px}.metric span{font-size:11px;color:var(--muted)}.metric b{display:block;font-size:19px;margin-top:5px;font-variant-numeric:tabular-nums}.bar{height:8px;background:#0e1722;border-radius:10px;overflow:hidden;margin:10px 0}.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}.devices{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}.device{background:#111b28;border:1px solid var(--line);border-radius:8px;padding:9px;text-align:center;font-size:11px}.device b{display:block;margin-bottom:3px}.signals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.signal{padding:10px;background:#111b28;border:1px solid var(--line);border-radius:8px;min-width:0}.signal b{font-size:12px;display:block;overflow-wrap:anywhere}.signal strong{display:block;font-size:16px;margin:7px 0;font-variant-numeric:tabular-nums}.signal small{color:var(--muted);font-size:10px}.muted{color:var(--muted)}.alarm{border-left:3px solid var(--warn);padding:8px 10px;margin:7px 0;background:#111b28;font-size:12px}.result{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;background:#111b28;padding:12px;border-radius:8px;max-height:260px;overflow:auto}.paramrow{display:grid;grid-template-columns:1fr 110px auto;gap:7px;align-items:center;margin:8px 0}.paramrow span{font-size:11px;color:var(--muted);overflow-wrap:anywhere}.status{font-size:12px;color:var(--good)}@media(max-width:950px){.wrap{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,1fr)}.devices{grid-template-columns:repeat(4,1fr)}.signals{grid-template-columns:repeat(2,1fr)}}@media(max-width:520px){header{padding:16px}.wrap{padding:12px}.signals{grid-template-columns:1fr}}
+
+/* Equipment studio: schematic portraits and real-time motion */
+.mode-switch{display:flex;gap:7px;margin:12px 0}.mode-switch button{flex:1;background:#23374a;color:#b9c9d9;border:1px solid #385168}.mode-switch button[aria-pressed="true"]{background:#0b716c;color:#e9fffc;border-color:#5bd0c2}
+.equipment-layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr);gap:12px}
+.euv-visual{position:relative;min-height:340px;border:1px solid #30475b;border-radius:10px;overflow:hidden;background:radial-gradient(ellipse at 48% 55%,#19384b 0,#0b1a29 65%,#091522 100%)}
+.euv-visual svg{width:100%;height:100%;min-height:340px;display:block}
+.euv-visual .beam,.euv-visual .droplet,.euv-visual .plasma-glow,.euv-visual .collector-rotor{opacity:.25;transition:opacity .3s}
+.euv-visual.realtime-active .beam{opacity:1;animation:beam-flicker .65s ease-in-out infinite alternate}
+.euv-visual.realtime-active .droplet{opacity:1;animation:droplet-fall 1.1s linear infinite}
+.euv-visual.realtime-active .plasma-glow{opacity:1;animation:plasma-pulse .8s ease-in-out infinite alternate}
+.euv-visual.realtime-active .collector-rotor{opacity:1;animation:collector-turn 3s linear infinite}
+.euv-visual .flow-line{stroke-dasharray:7 9;opacity:.3}
+.euv-visual.realtime-active .flow-line{opacity:1;animation:flow-dash 1s linear infinite}
+@keyframes beam-flicker{from{opacity:.4}to{opacity:1}}
+@keyframes droplet-fall{0%{transform:translateY(-30px);opacity:0}15%{opacity:1}85%{opacity:1}100%{transform:translateY(55px);opacity:0}}
+@keyframes plasma-pulse{from{filter:drop-shadow(0 0 3px #f6c66b);opacity:.55}to{filter:drop-shadow(0 0 18px #ffb44c);opacity:1}}
+@keyframes collector-turn{to{transform:rotate(360deg);transform-box:fill-box;transform-origin:center}}
+@keyframes flow-dash{to{stroke-dashoffset:-32}}
+.equipment-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;align-content:start}
+.equipment-card{display:flex;align-items:center;gap:9px;text-align:left;padding:9px;background:#111f2e;color:#dce8f3;border:1px solid #2c4256;min-height:64px;min-width:0}
+.equipment-card[aria-pressed="true"]{border-color:#66cfc2;background:#173b42}
+.equipment-card .equip-icon{width:44px;height:40px;flex:0 0 44px;color:#a9c9d7}
+.equipment-card b{display:block;font-size:11px;line-height:1.35}.equipment-card small{display:block;color:#8fa8bc;font-size:9px;margin-top:3px}
+.equipment-card .led{width:6px;height:6px;border-radius:50%;background:#65788a;margin-left:auto;flex:0 0 6px}
+.equipment-card[data-observed="true"] .led{background:#57cba2;box-shadow:0 0 7px #57cba2}
+.equipment-card[data-alarm="true"] .led{background:#e4aa53;box-shadow:0 0 7px #e4aa53}
+.equipment-detail{margin-top:10px;border-top:1px solid #2c4256;padding-top:10px;font-size:12px;color:#aebfd0;min-height:48px}
+.visual-caption{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;color:#9fb6c9;font-size:11px}
+.visual-caption strong{color:#d9edf2}
+.mode-note{font-size:11px;color:#9fb6c9;line-height:1.5;margin-top:8px}
+@media(max-width:1050px){.equipment-layout{grid-template-columns:1fr}.equipment-list{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:620px){.equipment-list{grid-template-columns:repeat(2,minmax(0,1fr))}.euv-visual,.euv-visual svg{min-height:260px}}
+
 </style>
 </head>
 <body>
@@ -19,11 +52,39 @@ h1{font-size:19px;margin:0 0 4px}h2{font-size:15px;margin:0 0 14px}p{color:var(-
 <div class="field"><label for="paramSelect">选择参数</label><select id="paramSelect"></select></div>
 <div class="paramrow"><span id="paramInfo">请选择参数</span><input id="paramValue" type="number" step="any"><button id="addParam" class="secondary">应用</button></div>
 <div id="overrides"></div><button id="clearParams" class="secondary">恢复场景默认参数</button></section>
+<section class="panel"><h2>仿真运行模式</h2><div class="mode-switch" role="group" aria-label="仿真运行模式"><button id="fastMode" aria-pressed="true">快速仿真</button><button id="realtimeMode" aria-pressed="false">实时仿真 · 1×</button></div><p id="modeNote" class="mode-note">快速模式：按计算机可用速度执行，适合场景验收与批量实验。</p></section>
 <section class="panel"><h2>运行控制</h2><div class="actions"><button id="start">开始仿真</button><button id="stop" class="danger" disabled>请求停止</button></div><p id="runMessage" class="sub" style="margin-top:12px">请选择场景并开始实验。</p></section>
 </aside>
 <div class="stack">
 <section class="panel"><h2>运行概况</h2><div class="grid">
 <div class="metric"><span>仿真进度</span><b id="progress">—</b></div><div class="metric"><span>仿真时间</span><b id="simtime">—</b></div><div class="metric"><span>已处理事件</span><b id="events">—</b></div><div class="metric"><span>报警数量</span><b id="alarms">0</b></div></div><div class="bar"><i id="progressbar"></i></div><p id="runStatus" class="sub muted">尚未运行</p></section>
+<section class="panel"><h2>整机设备数字样机</h2><div class="equipment-layout">
+<div><div id="euvVisual" class="euv-visual"><svg viewBox="0 0 760 420" role="img" aria-label="锡滴激光等离子体EUV光源系统结构示意">
+<defs>
+ <linearGradient id="chamber" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#7d9aa7" stop-opacity=".22"/><stop offset=".5" stop-color="#b4d1d8" stop-opacity=".08"/><stop offset="1" stop-color="#4d6e80" stop-opacity=".25"/></linearGradient>
+ <radialGradient id="plasma"><stop stop-color="#fff4bf"/><stop offset=".35" stop-color="#ffbb54" stop-opacity=".9"/><stop offset="1" stop-color="#ff873a" stop-opacity="0"/></radialGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<g stroke="#7695a8" stroke-width="2" fill="none" opacity=".75">
+ <path d="M180 74 L580 74 L625 118 L625 330 L580 365 L180 365 L135 330 L135 118 Z" fill="url(#chamber)"/>
+ <path d="M180 74 L180 365 M580 74 L580 365 M135 118 L625 118 M135 330 L625 330" opacity=".45"/>
+ <path d="M160 95 L600 95 M160 345 L600 345" stroke-dasharray="4 6"/>
+</g>
+<g fill="#29495c" stroke="#90afbd" stroke-width="2"><rect x="230" y="35" width="300" height="40" rx="8"/><rect x="250" y="360" width="260" height="26" rx="6"/><rect x="72" y="190" width="88" height="70" rx="8"/><rect x="600" y="190" width="88" height="70" rx="8"/></g>
+<g fill="#c4d9df" font-size="13" font-family="sans-serif"><text x="380" y="60" text-anchor="middle">LE-01 液滴发生与供给</text><text x="380" y="378" text-anchor="middle">LE-10 真空与热管理</text><text x="116" y="228" text-anchor="middle">LE-03</text><text x="116" y="246" text-anchor="middle">预脉冲</text><text x="644" y="228" text-anchor="middle">LE-04</text><text x="644" y="246" text-anchor="middle">主脉冲</text></g>
+<g id="stage-droplet" fill="#75d7ec" stroke="#d7fbff" stroke-width="1.5"><circle class="droplet" cx="380" cy="92" r="7"/><circle cx="380" cy="122" r="4" opacity=".7"/></g>
+<g id="stage-measure" stroke="#7de0cf" stroke-width="3" fill="none"><path d="M330 125 L350 145 M430 125 L410 145"/><path d="M330 125 L330 155 M430 125 L430 155" stroke-dasharray="3 4"/></g>
+<g id="stage-prepulse" class="beam" stroke="#8ee9f2" stroke-width="5" fill="none" filter="url(#glow)"><path d="M160 225 L345 225"/></g>
+<g id="stage-target" fill="#c2a36b" stroke="#f2d59c" stroke-width="2"><ellipse cx="380" cy="224" rx="35" ry="10"/><ellipse cx="380" cy="220" rx="35" ry="10" fill="#d8bc80"/></g>
+<g id="stage-mainpulse" class="beam" stroke="#f4b86b" stroke-width="6" fill="none" filter="url(#glow)"><path d="M600 225 L415 225"/></g>
+<g id="stage-plasma"><circle class="plasma-glow" cx="380" cy="220" r="48" fill="url(#plasma)" filter="url(#glow)"/><circle cx="380" cy="220" r="8" fill="#ffe5a2"/></g>
+<g id="stage-collector" transform="translate(380 292)"><circle class="collector-rotor" r="38" fill="#9a835b" fill-opacity=".2" stroke="#e0c58d" stroke-width="9" stroke-dasharray="14 7"/><circle r="23" fill="none" stroke="#f3d99e" stroke-width="2"/><circle r="7" fill="#e7c984"/></g>
+<g id="stage-metrology" stroke="#80d4bf" fill="none" stroke-width="3"><path d="M380 255 L380 278 L520 278"/><rect x="520" y="264" width="58" height="28" rx="5" fill="#173c42"/></g>
+<g id="stage-vacuum" stroke="#7eb4d1" stroke-width="2" fill="none"><path class="flow-line" d="M210 300 C270 320 300 300 340 300 M420 300 C470 320 500 300 550 300"/></g>
+<g fill="#c0d6e2" font-size="12" font-family="sans-serif"><text x="380" y="18" text-anchor="middle">锡滴注入 ↓</text><text x="380" y="410" text-anchor="middle">EUV 收集与中间焦点输出 →</text><text x="548" y="282">计量</text></g>
+</svg></div><div class="visual-caption"><span>系统结构示意 · 非真实设备外观复刻</span><strong id="visualState">待机</strong></div></div>
+<div><div id="equipmentList" class="equipment-list"></div><div id="equipmentDetail" class="equipment-detail">选择一个设备，查看其功能与实时观测数据。</div></div>
+</div><p class="mode-note">实时动画由仿真运行状态驱动；没有采样数据的设备保持“未观测”，不会被标记为正常。</p></section>
 <section class="panel"><h2>系统设备接入状态</h2><div class="devices" id="devices"></div><p class="sub muted" style="margin-top:10px">“已接入”表示设备已由原生仿真内核构建，不代表设备健康或真实硬件在线。</p></section>
 <section class="panel"><h2>实时信号监控</h2><div class="signals" id="signals"><p class="muted">运行仿真后显示真实总线采样值。</p></div></section>
 <section class="panel"><h2>关键参数趋势</h2><div class="stack"><div><p class="sub muted">中间焦点带内能量</p><canvas id="chartEnergy" height="130" style="width:100%;height:130px"></canvas></div><div><p class="sub muted">源室压力</p><canvas id="chartPressure" height="130" style="width:100%;height:130px"></canvas></div></div></section>
