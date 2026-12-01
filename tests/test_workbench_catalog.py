@@ -145,3 +145,18 @@ def test_local_run_manager_rejects_invalid_worker_configuration_and_unknown_run(
     manager = LocalRunManager(output_root="unused-test-runs")
     with pytest.raises(KeyError, match="unknown run_id"):
         manager.status("missing-run")
+
+
+
+def test_workbench_http_state_rejects_unknown_scenario_and_invalid_overrides(tmp_path):
+    from euv_sim.workbench.server import WorkbenchState
+
+    state = WorkbenchState(output_root=str(tmp_path))
+    with pytest.raises(ValueError, match="未知仿真场景"):
+        state.start({"scenario_name": "SCN-999"})
+    with pytest.raises(ValueError, match="未知参数"):
+        state.start({
+            "scenario_name": "SCN-001",
+            "parameter_overrides": {"LE-01": {"bad_key": 1}},
+        })
+    assert state.runs == {}
