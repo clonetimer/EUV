@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+import math
 from typing import Any
 
 import h5py
