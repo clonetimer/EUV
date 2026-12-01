@@ -11,6 +11,7 @@ import queue
 import re
 import traceback
 import uuid
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -28,13 +29,21 @@ def _worker_entry(
 ) -> None:
     """Spawn-safe process entry point; all simulation objects stay in child."""
     try:
+        last_emit = [0.0]
+
         def observe(update: dict) -> None:
             if stop_event.is_set():
                 # Scheduler checks this request at the next macro-step boundary.
                 scheduler = holder.get("scheduler")
                 if scheduler is not None:
                     scheduler.request_stop()
-            messages.put({"type": "progress", "run_id": run_id, "data": update})
+            # Coalesce fast simulations to a maximum of ~10 telemetry updates/s.
+            # Always preserve lifecycle transitions and the final snapshot.
+            now = time.monotonic()
+            phase = update.get("phase")
+            if phase in ("started", "completed", "stopped") or now - last_emit[0] >= 0.1:
+                messages.put({"type": "progress", "run_id": run_id, "data": update})
+                last_emit[0] = now
 
         holder: dict = {}
         bundle, scenario = prepare_run(
