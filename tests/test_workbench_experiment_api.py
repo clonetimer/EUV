@@ -66,3 +66,32 @@ def test_running_experiment_is_marked_interrupted_after_restart(tmp_path):
     restored = restarted.get_fault_experiment(task_id)
     assert restored["status"] == "interrupted"
     assert "HDF5" in restored["error"]
+
+
+
+def test_experiment_manifest_is_written_and_restored_with_result(tmp_path, monkeypatch):
+    def fake_run(scenario, baseline_h5=None, fault_h5=None, execution_mode="fast", seed=None):
+        return {"scenario": scenario, "seed": seed, "drop_comparisons": []}
+
+    monkeypatch.setattr(server, "run_fault_comparison", fake_run)
+    state = WorkbenchState(output_root=str(tmp_path))
+    task_id = state.start_fault_experiment({
+        "scenario_name": "SCN-005", "mode": "single", "seed": 77
+    })
+    deadline = time.monotonic() + 3
+    task = state.get_fault_experiment(task_id)
+    while task["status"] == "running" and time.monotonic() < deadline:
+        time.sleep(0.01)
+        task = state.get_fault_experiment(task_id)
+
+    manifest = tmp_path / "fault-experiments" / task_id / "task.json"
+    assert manifest.is_file()
+    restored = WorkbenchState(output_root=str(tmp_path)).get_fault_experiment(task_id)
+    assert restored["status"] == "completed"
+    assert restored["result"]["seed"] == 77
+
+
+def test_experiment_task_manifest_rejects_invalid_task_id(tmp_path):
+    state = WorkbenchState(output_root=str(tmp_path))
+    with pytest.raises(KeyError):
+        state.get_fault_experiment("../escape")
