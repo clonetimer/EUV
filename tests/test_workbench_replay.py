@@ -134,6 +134,9 @@ def test_compare_drop_chain_archives_reports_first_observed_stage_difference(tmp
     assert stages["pre_pulse"]["fields"][0]["delta"] == pytest.approx(-0.2)
     assert stages["euv_source"]["fields"][0]["delta"] == pytest.approx(-0.015)
     assert result["interpretation"] == "descriptive_propagation_evidence"
+    assert result["topology"]["semantics"] == "process_order_only_not_causality"
+    assert result["topology"]["nodes"][2]["id"] == "LE-03"
+    assert result["topology"]["edges"][1]["to"] == "LE-03"
     assert result["propagation_path"][2]["evidence_type"] == "observed_archive_difference"
     assert result["propagation_path"][2]["edge_semantics"] == "process_order_only_not_causality"
 
