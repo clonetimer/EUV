@@ -203,13 +203,14 @@ def read_drop_chain(root: str | Path, run_id: str, drop_id: int) -> dict:
 
         stages = [
             {"stage": "液滴生成与状态", "le_id": "LE-01", "section": "droplet_state"},
+            {"stage": "液滴测量", "le_id": "LE-02", "section": "droplet_metrology"},
             {"stage": "预脉冲作用", "le_id": "LE-03", "section": "pre_pulse"},
             {"stage": "靶状态", "le_id": "LE-06", "section": "target_state"},
             {"stage": "主脉冲作用", "le_id": "LE-04", "section": "main_pulse"},
             {"stage": "等离子体与EUV辐射", "le_id": "LE-07", "section": "euv_source"},
             {"stage": "收集与中间焦点", "le_id": "LE-08", "section": "collector_if"},
             {"stage": "EUV计量", "le_id": "LE-11", "section": "measurements"},
-            {"stage": "数据质量", "le_id": "LE-02", "section": "quality_flags"},
+            {"stage": "液滴质量标记", "le_id": "LE-01", "section": "quality_flags"},
         ]
         chain = []
         for item in stages:
