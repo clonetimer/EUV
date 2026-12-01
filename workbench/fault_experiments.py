@@ -190,3 +190,59 @@ def run_fault_comparison(
             "质量不可用的样本不纳入统计",
         ],
     }
+
+
+def run_fault_multiseed(
+    scenario_name: str,
+    seeds: list[int],
+    execution_mode: str = "fast",
+) -> dict:
+    """Run paired baseline/fault experiments over explicit independent seeds.
+
+    Confidence bounds are descriptive normal-approximation intervals over
+    seed-level paired medians; they are not a substitute for a pre-registered
+    inferential design.
+    """
+    if not seeds or len(set(seeds)) != len(seeds):
+        raise ValueError("seeds 必须是非空且不重复的整数列表")
+    runs = [
+        run_fault_comparison(scenario_name, execution_mode=execution_mode, seed=int(seed))
+        for seed in seeds
+    ]
+    groups: dict[tuple[str, str], list[dict]] = {}
+    for run in runs:
+        for row in run["drop_comparisons"]:
+            if row["status"] == "paired" and row["paired_delta_median"] is not None:
+                groups.setdefault((row["fault_code"], row["signal"]), []).append({
+                    "seed": run["seed"],
+                    "delta_median": float(row["paired_delta_median"]),
+                    "matched_drop_ids": int(row["matched_drop_ids"]),
+                })
+    summaries = []
+    for (fault_code, signal), rows in sorted(groups.items()):
+        values = [row["delta_median"] for row in rows]
+        mean = statistics.fmean(values)
+        sd = statistics.stdev(values) if len(values) > 1 else None
+        se = sd / math.sqrt(len(values)) if sd is not None else None
+        summaries.append({
+            "fault_code": fault_code,
+            "signal": signal,
+            "seed_count": len(values),
+            "seed_results": rows,
+            "mean_seed_delta": mean,
+            "stdev_seed_delta": sd,
+            "ci95_normal_approx": [mean - 1.96 * se, mean + 1.96 * se] if se is not None else None,
+            "interpretation": "multi_seed_descriptive",
+        })
+    return {
+        "scenario": scenario_name,
+        "method": "multi_seed_paired_drop_id",
+        "seeds": [int(seed) for seed in seeds],
+        "runs": runs,
+        "summaries": summaries,
+        "limitations": [
+            "置信区间为种子级配对中位数的正态近似描述区间，种子数较少时不作为确认性推断",
+            "每个种子内部仅匹配两次运行共有且均落入故障窗口的DROP_ID",
+            "场景模型、故障语义和预注册验收阈值仍需独立审查",
+        ],
+    }
