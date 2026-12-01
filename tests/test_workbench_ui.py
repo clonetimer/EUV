@@ -12,7 +12,9 @@ def test_workbench_page_contains_required_equipment_and_realtime_controls():
         "fastMode", "realtimeMode", "modeNote", "euvVisual", "equipmentList",
         "equipmentDetail", "chartEnergy", "chartPressure", "timeline",
         "stage-droplet", "stage-prepulse", "stage-mainpulse", "stage-plasma",
-        "stage-collector", "stage-metrology", "stage-vacuum",\n        "historyList", "loadHistory", "replayPanel", "replaySlider",\n        "replayPlay", "replayPause", "replayEnd", "replayTimeline",
+        "stage-collector", "stage-metrology", "stage-vacuum",
+        "historyList", "loadHistory", "replayPanel", "replaySlider",
+        "replayPlay", "replayPause", "replayEnd", "replayTimeline",
     }
     ids = re.findall(r'\bid="([^"]+)"', html)
     assert required_ids.issubset(set(ids))
@@ -25,7 +27,8 @@ def test_workbench_page_contains_required_equipment_and_realtime_controls():
 def test_workbench_equipment_signal_map_only_references_catalog_signals():
     page = Path(__file__).parents[1] / "workbench" / "static" / "index.html"
     html = page.read_text(encoding="utf-8")
-    block = re.search(r'const signalMap=\{(.*?)\n\};', html, re.S)
+    block = re.search(r'const signalMap=\{(.*?)
+\};', html, re.S)
     assert block, "signalMap not found in workbench page"
     mapped = set(re.findall(r'"([A-Z][A-Z0-9_]+)"', block.group(1)))
     available = {item["name"] for item in list_signals()}
