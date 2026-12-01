@@ -85,3 +85,12 @@ def test_drop_pair_viewer_keeps_fault_code_and_values_separate():
     assert "p.fault_code" in html
     assert "p.baseline_value" in html
     assert "p.fault_value" in html
+
+
+def test_fault_experiment_viewer_exposes_per_drop_propagation_comparison():
+    page = Path(__file__).parents[1] / "workbench" / "static" / "index.html"
+    html = page.read_text(encoding="utf-8")
+    assert "loadDropPropagation" in html
+    assert "/drops/" in html and "/compare" in html
+    assert "首次观测差异" in html
+    assert "基线—故障工艺链差异" in html
