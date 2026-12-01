@@ -14,7 +14,7 @@ def test_workbench_page_contains_required_equipment_and_realtime_controls():
         "stage-droplet", "stage-prepulse", "stage-mainpulse", "stage-plasma",
         "stage-collector", "stage-metrology", "stage-vacuum",
         "scenarioFaults", "historyList", "loadHistory", "replayPanel", "replaySlider",
-        "replayPlay", "replayPause", "replayEnd", "replayTimeline",
+        "replayPlay", "replayPause", "replayEnd", "replayTimeline",\n        "experimentScenario", "experimentMode", "experimentSeeds", "experimentExecution",\n        "startExperiment", "experimentStatus", "experimentResults",
     }
     ids = re.findall(r'\bid="([^"]+)"', html)
     assert required_ids.issubset(set(ids))
@@ -54,3 +54,12 @@ def test_workbench_fault_plan_renders_mechanism_evidence_and_limitations():
     assert "check.signals" in html
     assert "check.evidence" in html
     assert "check.limitation" in html
+
+
+
+def test_workbench_exposes_fault_experiment_runner_and_drop_pair_viewer():
+    page = Path(__file__).parents[1] / "workbench" / "static" / "index.html"
+    html = page.read_text(encoding="utf-8")
+    for token in ("run_fault", "dropPairSelect", "paired_delta_median",
+                  "跨随机种子汇总", "导出实验 JSON", "/api/experiments"):
+        assert token in html
