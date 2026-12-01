@@ -59,3 +59,13 @@ def test_scn005_per_drop_conversion_efficiency_pairs_by_drop_id():
     assert row["status"] == "paired"
     assert row["matched_drop_ids"] > 10
     assert row["paired_delta_median"] < 0
+
+
+def test_scn003_per_drop_diameter_pairs_preserve_dispersion_evidence():
+    from euv_sim.workbench.fault_experiments import run_fault_comparison
+    result = run_fault_comparison("SCN-003")
+    row = next(x for x in result["drop_comparisons"] if x["fault_code"] == "DG-F04" and x["signal"] == "DG_DROP_DIAM")
+    assert row["status"] == "paired"
+    assert row["matched_drop_ids"] > 10
+    assert row["baseline"]["stdev"] is not None
+    assert row["fault"]["stdev"] > row["baseline"]["stdev"]
