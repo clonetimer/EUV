@@ -15,12 +15,12 @@ def test_scn009_timing_fault_has_observable_controller_state_or_output_response(
     assert result["fault_run"]["simulation_status"] == "completed"
     state = _row(result, "CTL-F01", "SOURCE_STATE")
     assert state["status"] == "comparable"
-    # Controller should enter a fault/trip state after the misalignment window.
-    # The paired window statistics are descriptive; state history is the
-    # authoritative follow-up evidence and must not be inferred from this median.
     assert state["baseline"]["count"] > 0
     assert state["fault"]["count"] > 0
-    assert result["fault_run"]["events_processed"] > 0
+    assert any(
+        item["state_name"] == "FAULT"
+        for item in result["fault_run"]["controller_state_history"]
+    )
 
 
 def test_scn010_abort_withdraws_ready_and_reduces_later_firing():
@@ -33,6 +33,10 @@ def test_scn010_abort_withdraws_ready_and_reduces_later_firing():
     # The native load's ABORT removes READY; controller should stop subsequent
     # firing. This is a run-level directional check, not a hard timing verdict.
     assert result["fault_run"]["fired_droplets"] <= result["baseline"]["fired_droplets"]
+    assert any(
+        item["state_name"] == "FAULT"
+        for item in result["fault_run"]["controller_state_history"]
+    )
 
 
 def test_scn011_metrology_filter_fault_reduces_measured_if_energy():
