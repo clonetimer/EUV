@@ -128,7 +128,7 @@ def test_workbench_exposes_native_icd_system_topology_panel():
     html = page.read_text(encoding="utf-8")
     assert 'id="loadSystemTopology"' in html
     assert 'id="systemTopology"' in html
-    assert 'api("/api/topology")' in html
+    assert 'api("/api/topology"+(runId?' in html
     assert "原生 ICD 拓扑" in html
 
 
