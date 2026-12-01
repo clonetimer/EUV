@@ -95,7 +95,7 @@ h1{font-size:19px;margin:0 0 4px}h2{font-size:15px;margin:0 0 14px}p{color:var(-
 <section class="panel"><h2>仿真结果摘要</h2><div id="result" class="result">完成仿真后显示运行摘要、验收状态和质量账本。</div></section>
 </div></main>
 <script>
-const $=id=>document.getElementById(id);let catalog=null,selected=null,overrides={},runId=null,polling=null,lastStatus="",runMode="fast",selectedDevice="LE-07",lastSimTime=null;
+const $=id=>document.getElementById(id);let catalog=null,selected=null,overrides={},runId=null,polling=null,lastStatus="",runMode="fast",selectedDevice="LE-07",lastSimTime=null,lastTopologyRefresh=0;
 const equipment=[
  ["LE-01","锡滴发生器","生成并调节锡液滴","DG_DROP_DIAM","DG_HEALTH"],
  ["LE-02","液滴测量","测量液滴位置、速度与直径","MEAS_DROP_POS","MEAS_DROP_QUALITY"],
