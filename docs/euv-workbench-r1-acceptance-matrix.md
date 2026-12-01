@@ -157,3 +157,14 @@
 - SCN-010：检查 ABORT 后出现 FAULT，且故障运行 fired_droplets 不高于基线。
 - SCN-011：检查 MEAS_E_INBAND 下降及 MEAS_IF_QUALITY 观测。
 - SCN-012：检查 VT-F02 的 PRESSURE_ZONES 上升；MET-F01 只有在未故障预测测量超过 sat_J 时才有可判定的饱和效应。
+
+
+## DROP_ID 级成对分析验收
+
+| 场景 | 逐滴字段 | 验收方向性检查 |
+|---|---|---|
+| SCN-003 | d | 故障工况液滴直径标准差大于基线 |
+| SCN-004 | pp_energy | 同一 DROP_ID 配对的预脉冲能量中位差小于0 |
+| SCN-005 | ce | 同一 DROP_ID 配对的CE中位差小于0 |
+
+逐滴配对仅包含两次运行共有且两侧生成时间都落入故障窗口的 DROP_ID。结果用于描述性分析，不能替代多随机种子统计、置信区间或预注册验收阈值。
