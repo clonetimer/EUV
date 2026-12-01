@@ -216,6 +216,10 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(payload, dict):
                 self._send(400, {"error": "request body must be a JSON object"})
                 return
+            if path == "/api/experiments":
+                task_id = self.state.start_fault_experiment(payload)
+                self._send(202, {"task_id": task_id, "status": "running"})
+                return
             if path == "/api/runs":
                 run_id = self.state.start(payload)
                 self._send(202, {"run_id": run_id, "status": "starting"})
