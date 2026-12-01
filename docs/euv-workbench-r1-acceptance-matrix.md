@@ -149,3 +149,11 @@
 | SCN-011 | MEAS_E_INBAND、MEAS_IF_QUALITY | 计量读数下降，质量标志可观测 | 仍需按 DROP_ID 与 IF_E_INBAND 配对 |
 
 以上是固定随机种子的方向性回归，不构成完整故障验收。
+
+## 第三批信号语义修正与 SCN-012 双故障
+
+- SOURCE_STATE 是枚举状态、SOURCE_READY 是布尔握手，不属于连续数值统计量；第三批验收应检查控制器状态转换历史与逐滴发射计数。
+- SCN-009：检查 LE-12 状态历史出现 FAULT。
+- SCN-010：检查 ABORT 后出现 FAULT，且故障运行 fired_droplets 不高于基线。
+- SCN-011：检查 MEAS_E_INBAND 下降及 MEAS_IF_QUALITY 观测。
+- SCN-012：检查 VT-F02 的 PRESSURE_ZONES 上升；MET-F01 只有在未故障预测测量超过 sat_J 时才有可判定的饱和效应。
