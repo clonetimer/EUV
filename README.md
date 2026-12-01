@@ -117,9 +117,13 @@ run_scenario(SCN_002, out_h5="scn002.h5", check=True)
 R1 在保留原生仿真 API 的基础上增加本地 Web 工作台与独立仿真进程。当前入口仅监听本机回环地址：
 
 ```bash
-# 在仓库父目录中，确保仓库目录按 Python 包名 euv_sim 导入
+# 推荐以 Python 包名克隆（在目标工作目录的上一级执行）
+git clone https://github.com/clonetimer/EUV.git euv_sim
+cd euv_sim
 python -m euv_sim.workbench.server
 ```
+
+如果已经将仓库克隆为其他目录名，请将其父目录加入 `PYTHONPATH`，并确保该目录可作为 `euv_sim` 包导入。
 
 浏览器打开 `http://127.0.0.1:8765`。默认运行输出写入当前工作目录的 `runs/<run_id>/result.h5`。可通过环境变量调整：
 
