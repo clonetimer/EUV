@@ -22,6 +22,7 @@ from .replay import list_history, read_replay
 from .fault_experiments import run_fault_comparison, run_fault_multiseed
 from ..scenarios import REGISTRY
 import uuid
+import tempfile
 
 
 class WorkbenchState:
@@ -31,6 +32,8 @@ class WorkbenchState:
         self.runs: dict[str, dict] = {}
         self.experiments: dict[str, dict] = {}
         self.lock = threading.Lock()
+        self.experiment_root = Path(self.output_root) / "fault-experiments"
+        self._restore_experiments()
 
     def start(self, request: dict) -> str:
         scenario = request.get("scenario_name")
@@ -93,6 +96,44 @@ class WorkbenchState:
             state["process"] = self.manager.status(run_id)
             return json.loads(json.dumps(state, default=str))
 
+
+    def _experiment_manifest(self, task_id: str) -> Path:
+        if not re.fullmatch(r"[0-9a-f]{32}", task_id):
+            raise KeyError(task_id)
+        return self.experiment_root / task_id / "task.json"
+
+    def _persist_experiment(self, task: dict) -> None:
+        manifest = self._experiment_manifest(task["task_id"])
+        manifest.parent.mkdir(parents=True, exist_ok=True)
+        payload = json.dumps(task, ensure_ascii=False, default=str, indent=2)
+        fd, temporary = tempfile.mkstemp(prefix="task-", suffix=".tmp", dir=manifest.parent)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as stream:
+                stream.write(payload)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temporary, manifest)
+        finally:
+            if os.path.exists(temporary):
+                os.unlink(temporary)
+
+    def _restore_experiments(self) -> None:
+        if not self.experiment_root.exists():
+            return
+        for manifest in self.experiment_root.glob("*/task.json"):
+            try:
+                task = json.loads(manifest.read_text(encoding="utf-8"))
+                task_id = task.get("task_id")
+                if manifest != self._experiment_manifest(task_id):
+                    continue
+                if task.get("status") == "running":
+                    task["status"] = "interrupted"
+                    task["error"] = "服务在实验运行期间重启；HDF5 归档保留，需人工检查后重新运行"
+                    self._persist_experiment(task)
+                self.experiments[task_id] = task
+            except (OSError, ValueError, TypeError, KeyError):
+                continue
+
     def start_fault_experiment(self, request: dict) -> str:
         scenario = request.get('scenario_name')
         if scenario not in REGISTRY or not REGISTRY[scenario].faults:
@@ -114,8 +155,10 @@ class WorkbenchState:
         if len(set(seeds)) != len(seeds):
             raise ValueError('seeds 不得重复')
         task_id = uuid.uuid4().hex
+        task = {'task_id': task_id, 'scenario': scenario, 'mode': mode, 'status': 'running', 'result': None, 'error': None}
         with self.lock:
-            self.experiments[task_id] = {'task_id': task_id, 'scenario': scenario, 'mode': mode, 'status': 'running', 'result': None, 'error': None}
+            self.experiments[task_id] = task
+            self._persist_experiment(task)
         def execute():
             try:
                 root = Path(self.output_root) / 'fault-experiments' / task_id
@@ -128,10 +171,12 @@ class WorkbenchState:
                 with self.lock:
                     self.experiments[task_id]['result'] = result
                     self.experiments[task_id]['status'] = 'completed'
+                    self._persist_experiment(self.experiments[task_id])
             except Exception as exc:
                 with self.lock:
                     self.experiments[task_id]['error'] = str(exc)
                     self.experiments[task_id]['status'] = 'failed'
+                    self._persist_experiment(self.experiments[task_id])
         threading.Thread(target=execute, name='fault-exp-' + task_id[:8], daemon=True).start()
         return task_id
 
