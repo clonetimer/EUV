@@ -6,6 +6,8 @@ relationships. Categories describe signal role only.
 from __future__ import annotations
 
 from collections import defaultdict
+from copy import deepcopy
+from functools import lru_cache
 
 from ..config.defaults import default_params
 from ..devices import DEVICE_CLASSES
@@ -27,7 +29,13 @@ def _signal_role(signal: str, producer: str, consumers: list[str]) -> str:
 
 
 def get_system_topology() -> dict:
-    """Return all 14 LE nodes and device-pair edges resolved by ICD validation."""
+    """Return a fresh copy of cached ICD topology to safely add runtime overlays."""
+    return deepcopy(_cached_system_topology())
+
+
+@lru_cache(maxsize=1)
+def _cached_system_topology() -> dict:
+    """Build static topology once from ICD-validated native links."""
     bundle = build_sim(
         t_end=0.02, dt_macro=0.02, seed=0,
         params=default_params(), out_h5=None,
