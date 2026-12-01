@@ -1,0 +1,29 @@
+name: EUV workbench tests
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, "feature/euv-workbench-r1"]
+  workflow_dispatch:
+
+jobs:
+  workbench-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+      - name: Install simulation and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install numpy scipy h5py pyyaml pydantic matplotlib pytest
+      - name: Expose repository as euv_sim package
+        run: |
+          ln -s "$GITHUB_WORKSPACE" "$RUNNER_TEMP/euv_sim"
+          echo "PYTHONPATH=$RUNNER_TEMP" >> "$GITHUB_ENV"
+      - name: Run workbench adapter and worker tests
+        run: python -m pytest -q tests/test_workbench_catalog.py
