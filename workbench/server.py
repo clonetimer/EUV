@@ -320,11 +320,30 @@ class Handler(BaseHTTPRequestHandler):
                 if manifest.get("status") != "completed":
                     raise ValueError("experiment task is not completed")
                 scenario = REGISTRY.get(manifest.get("scenario"))
-                allowed_devices = {fault.le_id for fault in scenario.faults} if scenario else set()
+                if scenario is None:
+                    raise ValueError("experiment scenario is not registered")
+                experiment_result = manifest.get("result") or {}
+                allowed_seeds = set(experiment_result.get("seeds") or [])
+                if experiment_result.get("seed") is not None:
+                    allowed_seeds.add(experiment_result["seed"])
+                if seed not in allowed_seeds:
+                    raise ValueError("seed is not part of this experiment")
                 topology = get_system_topology()
-                allowed_signals = {signal for node in topology["nodes"] if node["id"] in allowed_devices for signal in node["interface_signals"]}
-                if signal_name not in allowed_signals:
-                    raise ValueError("signal is not associated with this experiment fault device")
+                signal_devices = {
+                    node["id"] for node in topology["nodes"]
+                    if signal_name in node["interface_signals"]
+                }
+                matching_faults = [
+                    fault for fault in scenario.faults
+                    if fault.le_id in signal_devices
+                ]
+                if not matching_faults:
+                    raise ValueError("signal is not associated with a device fault in this experiment")
+                fault_windows = [
+                    {"le_id": fault.le_id, "fault_code": fault.code,
+                     "start_s": fault.t_start, "end_s": fault.t_end}
+                    for fault in matching_faults
+                ]
                 if manifest.get("mode") == "single":
                     baseline_path = root / ("baseline_seed_" + str(seed) + ".h5")
                     fault_path = root / ("fault_seed_" + str(seed) + ".h5")
@@ -333,7 +352,7 @@ class Handler(BaseHTTPRequestHandler):
                     fault_path = root / ("seed_" + str(seed)) / "fault.h5"
                 if not baseline_path.is_file() or not fault_path.is_file():
                     raise FileNotFoundError("paired HDF5 archive missing")
-                self._send(200, read_paired_signal_history(baseline_path, fault_path, signal_name))
+                self._send(200, read_paired_signal_history(baseline_path, fault_path, signal_name, fault_windows))
             except FileNotFoundError:
                 self._send(404, {"error": "experiment archive not found"})
             except KeyError as exc:
