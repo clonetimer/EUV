@@ -352,3 +352,10 @@ def test_multiseed_recovery_ui_reports_available_denominator_and_relative_deviat
     assert "item.relative_deviation.mean" in html
     assert "item.status" in html
     assert "Seed "+'"+item.seed+"："+item.status' in html
+
+
+def test_scenario_cards_surface_explicit_physics_review_required_flag():
+    page = Path(__file__).parents[1] / "workbench" / "static" / "index.html"
+    html = page.read_text(encoding="utf-8")
+    assert "check.review_required" in html
+    assert "需先审查故障物理语义" in html
