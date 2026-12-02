@@ -25,6 +25,10 @@ def _write_archive(root, run_id):
         ], dtype=dtype))
         slow = f.create_group("devices/slow")
         slow.create_dataset("PRESSURE_ZONES", data=np.asarray([10.0, 9.0, 8.0]))
+        slow_quality = f.create_group("devices/slow_quality")
+        slow_quality.create_dataset("PRESSURE_ZONES", data=np.asarray([0, 128, 1], dtype=np.uint16))
+        slow_usable = f.create_group("devices/slow_usable")
+        slow_usable.create_dataset("PRESSURE_ZONES", data=np.asarray([True, True, False], dtype=np.bool_))
         pulses = f.create_group("pulses")
         pulse = pulses.create_group("7")
         state = pulse.create_group("droplet_state")
@@ -70,9 +74,11 @@ def test_history_lists_archives_and_replay_seeks_by_simulation_time(tmp_path):
     assert frame["events"][0]["kind"] == "drop.spawn"
     assert frame["signals"]["PRESSURE_ZONES"]["value"] == 9.0
     assert frame["signals"]["PRESSURE_ZONES"]["unit"] == "Pa"
+    assert frame["signals"]["PRESSURE_ZONES"]["quality"] == 128
+    assert frame["signals"]["PRESSURE_ZONES"]["usable"] is True
     assert frame["signal_history"]["PRESSURE_ZONES"] == [
-        {"time_s": 0.0, "value": 10.0, "unit": "Pa"},
-        {"time_s": 1.0, "value": 9.0, "unit": "Pa"},
+        {"time_s": 0.0, "value": 10.0, "unit": "Pa", "quality": 0, "usable": True},
+        {"time_s": 1.0, "value": 9.0, "unit": "Pa", "quality": 128, "usable": True},
     ]
     assert len(frame["pulses"]) == 1
     assert len(frame["alarms"]) == 0
@@ -258,3 +264,17 @@ def test_multiseed_recovery_summary_reports_deviation_distribution_without_verdi
     assert item["classified_recovery_count"] == 0
     assert item["status"] == "descriptive_only_no_recovery_tolerance"
     assert summary["interpretation"] == "multi_seed_descriptive_recovery_deviation"
+
+def test_read_replay_marks_quality_metadata_unknown_for_legacy_archives(tmp_path):
+    run_id = "n" * 32
+    path = _write_archive(tmp_path, run_id)
+    with h5py.File(path, "a") as f:
+        del f["devices/slow_quality/PRESSURE_ZONES"]
+        del f["devices/slow_usable/PRESSURE_ZONES"]
+    frame = read_replay(tmp_path, run_id, time_s=1.0)
+    sample = frame["signals"]["PRESSURE_ZONES"]
+    assert sample["quality"] is None
+    assert sample["usable"] is None
+    history_sample = frame["signal_history"]["PRESSURE_ZONES"][1]
+    assert history_sample["quality"] is None
+    assert history_sample["usable"] is None
