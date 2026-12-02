@@ -368,3 +368,12 @@ def test_device_trends_filter_unusable_samples_and_use_native_time_axis():
     assert "质量不可用样本：" in html
     assert "旧版归档" in html
     assert "if(p.usable===false){drawing=false;return}" in html
+
+def test_paired_experiment_viewer_displays_quality_completeness_and_sample_counts():
+    page = Path(__file__).parents[1] / "workbench" / "static" / "index.html"
+    html = page.read_text(encoding="utf-8")
+    assert "quality_completeness" in html
+    assert "verified_usable_count" in html
+    assert "unknown_quality_count" in html
+    assert "excluded_unusable_count" in html
+    assert "质量元数据未知" in html
