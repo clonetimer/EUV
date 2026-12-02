@@ -173,14 +173,14 @@ def test_read_paired_signal_history_preserves_native_times_without_interpolation
         baseline_path, fault_path, "PRESSURE_ZONES"
     )
     assert result["baseline"] == [
-        {"time_s": 0.0, "value": 10.0},
-        {"time_s": 1.0, "value": 9.0},
-        {"time_s": 2.0, "value": 8.0},
+        {"time_s": 0.0, "value": 10.0, "quality": 0, "usable": True},
+        {"time_s": 1.0, "value": 9.0, "quality": 128, "usable": True},
+        {"time_s": 2.0, "value": 8.0, "quality": 0, "usable": True},
     ]
     assert result["fault"] == [
-        {"time_s": 0.0, "value": 11.0},
-        {"time_s": 1.0, "value": 10.0},
-        {"time_s": 2.0, "value": 9.0},
+        {"time_s": 0.0, "value": 11.0, "quality": 0, "usable": True},
+        {"time_s": 1.0, "value": 10.0, "quality": 128, "usable": True},
+        {"time_s": 2.0, "value": 9.0, "quality": 0, "usable": True},
     ]
     assert result["alignment"] == "native_sample_times_no_interpolation"
     assert result["baseline_summary"]["count"] == 3
