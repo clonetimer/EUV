@@ -271,7 +271,8 @@ class Handler(BaseHTTPRequestHandler):
                             "alarm" if le_id in alarm_devices else
                             "fault_injection" if le_id in active_faults else
                             "telemetry_observed" if usable_count > 0 else
-                            "telemetry_degraded" if observed else
+                            "telemetry_degraded" if telemetry["degraded_signal_count"] > 0 else
+                            "telemetry_quality_unknown" if telemetry["unknown_quality_signal_count"] > 0 else
                             "telemetry_missing" if running and interface_signals else
                             "running" if running else
                             "completed" if run_state.get("status") in ("completed", "stopped") else
@@ -287,6 +288,7 @@ class Handler(BaseHTTPRequestHandler):
                             "observed_signal_count": telemetry["observed_signal_count"],
                             "usable_signal_count": usable_count,
                             "degraded_signal_count": telemetry["degraded_signal_count"],
+                            "unknown_quality_signal_count": telemetry["unknown_quality_signal_count"],
                             "observed_signals": observed,
                             "state": state,
                         }
