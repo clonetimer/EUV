@@ -169,3 +169,14 @@ def test_device_detail_exposes_signal_metadata_quality_and_history_trends():
                   "meta.validity", "sample.quality", "drawChart(canvas.id",
                   "暂无历史曲线样本"):
         assert token in html
+
+
+def test_device_trend_view_supports_selectable_time_windows():
+    page = Path(__file__).parents[1] / "workbench" / "static" / "index.html"
+    html = page.read_text(encoding="utf-8")
+    assert 'id="deviceTrendWindow"' in html
+    assert "最近 10 s" in html
+    assert "最近 30 s" in html
+    assert "最近 60 s" in html
+    assert "全部历史" in html
+    assert "deviceTrendWindow>0?allHistory.filter" in html
