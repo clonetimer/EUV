@@ -257,7 +257,7 @@ class Handler(BaseHTTPRequestHandler):
                         }
                         usable_count = sum(
                             1 for sample in observed.values()
-                            if sample.get("usable", True) and int(sample.get("quality", 0)) == 0
+                            if sample.get("usable", True)
                         )
                         running = run_state.get("status") in ("running", "started", "starting")
                         state = (
