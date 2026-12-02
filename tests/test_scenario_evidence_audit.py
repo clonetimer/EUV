@@ -15,3 +15,12 @@ def test_baseline_scenarios_retain_native_acceptance_and_fault_limits_are_visibl
     assert rows["SCN-007"]["evidence_status"] == "manual_physics_review_required"
     assert rows["SCN-012"]["evidence_status"] == "conditional_observability_review_required"
     assert "不等于仿真运行通过" in rows["SCN-007"]["interpretation"]
+
+
+def test_each_scenario_row_links_to_regression_tests_without_claiming_execution():
+    rows = {row["scenario"]: row for row in build_matrix()}
+    for index in range(1, 13):
+        row = rows[f"SCN-{index:03d}"]
+        assert row["regression_test_count"] > 0, row["scenario"]
+        assert row["regression_test_status"] == "test_references_present_not_execution_proof"
+        assert all("::test_" in ref for ref in row["regression_tests"])
