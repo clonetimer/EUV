@@ -361,8 +361,8 @@ def test_archived_balance_audit_flags_nonclosure_and_missing_components():
         "energy_balance": {"laser_on_target_J": 10.0, "euv_inband_J": 2.0},
         "mass_balance": {
             "tin_dispensed_kg": 1.0, "tin_fired_kg": 0.2, "tin_dumped_kg": 0.2,
-            "tin_to_collector_kg": 0.1, "tin_to_if_kg": 0.1,
-            "tin_captured_kg": 0.1, "tin_pumped_or_other_kg": 0.1,
+            "tin_to_collector_kg": 0.05, "tin_to_if_kg": 0.05,
+            "tin_captured_kg": 0.05, "tin_pumped_or_other_kg": 0.05,
         },
     })
     assert result["energy_partition"]["status"] == "not_assessable_missing_components"
