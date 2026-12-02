@@ -186,8 +186,10 @@ def test_read_paired_signal_history_returns_empty_for_missing_signal(tmp_path):
     fault_root.mkdir()
     baseline_path = _write_archive(baseline_root, "l" * 32)
     fault_path = _write_archive(fault_root, "m" * 32)
+    with h5py.File(fault_path, "a") as f:
+        del f["devices/slow/PRESSURE_ZONES"]
     result = read_paired_signal_history(
         baseline_path, fault_path, "PRESSURE_ZONES"
     )
     assert result["baseline"]
-    assert result["fault"]
+    assert result["fault"] == []
