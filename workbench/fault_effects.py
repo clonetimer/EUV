@@ -51,6 +51,7 @@ FAULT_EFFECTS = {
             "signals": ["CLEAN_EFF", "COLL_SN_THICK", "COLL_R_REL"],
             "evidence": "检查清洗效率及沉积/反射率趋势",
             "limitation": "场景描述为氢气流量下降，但实现为LE-09清洗故障；两者的物理等价性需单独审查",
+            "review_required": True,
         }],
     },
     "SCN-008": {
