@@ -177,6 +177,10 @@ def test_read_paired_signal_history_preserves_native_times_without_interpolation
         {"time_s": 2.0, "value": 9.0},
     ]
     assert result["alignment"] == "native_sample_times_no_interpolation"
+    assert result["baseline_summary"]["count"] == 3
+    assert result["fault_summary"]["mean"] == pytest.approx(10.0)
+    assert result["fault_summary"]["min"] == pytest.approx(9.0)
+    assert result["fault_summary"]["max"] == pytest.approx(11.0)
 
 
 def test_read_paired_signal_history_returns_empty_for_missing_signal(tmp_path):
