@@ -251,6 +251,7 @@ class Handler(BaseHTTPRequestHandler):
                             if edge["source"] == le_id or edge["target"] == le_id
                             for signal in edge["signals"]
                         })
+                        node["interface_signals"] = interface_signals
                         telemetry = summarize_device_signals(interface_signals, current_signals)
                         observed = telemetry["observed_signals"]
                         usable_count = telemetry["usable_signal_count"]
