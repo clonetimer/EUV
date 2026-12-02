@@ -86,3 +86,10 @@ These follow-up runs after the blocker-document update show the same pre-step fa
 | #26 / 46906143338 | Ubuntu 22.04/24.04 runner diagnostic | both failed with no step records; no artifacts |
 
 These are the latest checks after adding scenario audit generation and making the Windows/Linux launchers tolerate a missing Node.js installation long enough for the validator to record it. The hosted runner still does not expose any executed steps.
+
+## Latest two-track increment
+
+- Host package: added an integration test that runs the packager, verifies ZIP contents, recomputes SHA-256, and checks the manifest. Added this test to the unified host validator.
+- Scenario evidence: the CSV/JSON matrix now links each SCN-001..012 row to concrete pytest function references discovered from test ASTs. The report explicitly labels references as traceability only, not proof that the tests executed.
+- Fault statistics: previous increment retains unknown-quality and unusable counts separately; unknown-quality samples are not included in descriptive medians.
+- Current-head CI after these changes: Workbench Run #873 (`46907996551`) failed without step records; diagnostic Run #32 (`46907996537`) failed on both Ubuntu images without step records. Artifact lists are empty; no ZIP has been produced.
