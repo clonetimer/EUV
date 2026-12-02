@@ -26,6 +26,7 @@ def test_known_fault_effect_limitations_are_not_hidden():
     scn007 = scenarios["SCN-007"]["effect_checks"][0]
     assert "复用DMG-F03" in scn007["mechanism"]
     assert "等价性需单独审查" in scn007["limitation"]
+    assert scn007["review_required"] is True
 
     scn012_metrology = scenarios["SCN-012"]["effect_checks"][1]
     assert scn012_metrology["conditional"] is True
