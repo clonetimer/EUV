@@ -7,6 +7,8 @@ import datetime as dt
 import importlib.util
 import io
 import json
+import os
+import platform
 from pathlib import Path
 import re
 import shutil
@@ -53,7 +55,9 @@ def main() -> int:
                         help="skip Node.js check; not suitable for release acceptance")
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
-    output = args.output_dir.resolve()
+    os.chdir(root)
+    output = args.output_dir if args.output_dir.is_absolute() else root / args.output_dir
+    output = output.resolve()
     output.mkdir(parents=True, exist_ok=True)
     stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     log_path = output / f"workbench-validation-{stamp}.log"
@@ -61,7 +65,14 @@ def main() -> int:
     log = io.StringIO()
     report = {
         "started_at_utc": stamp, "repository_root": str(root),
-        "python": sys.version, "tests": TESTS,
+        "python": sys.version,
+        "platform": platform.platform(),
+        "machine": platform.machine(),
+        "working_directory": str(Path.cwd()),
+        "git_commit": None,
+        "dependency_versions": {},
+        "node_version": None,
+        "tests": TESTS,
         "pytest_exit_code": None,
         "javascript_check": "skipped" if args.skip_js else "not_run",
         "javascript_exit_code": None, "overall": "failed",
@@ -70,9 +81,28 @@ def main() -> int:
         print(f"EUV workbench validation: {stamp}")
         print(f"Repository: {root}")
         print(f"Python: {sys.version}")
+        print(f"Platform: {platform.platform()}")
         try:
+            git_result = subprocess.run(
+                ["git", "rev-parse", "HEAD"], cwd=root, text=True,
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False,
+            )
+            if git_result.returncode == 0:
+                report["git_commit"] = git_result.stdout.strip()
+                print(f"Git commit: {report['git_commit']}")
             load_repository_package(root)
             import pytest
+            report["dependency_versions"]["pytest"] = pytest.__version__
+            for package_name, import_name in [
+                ("numpy", "numpy"), ("scipy", "scipy"), ("h5py", "h5py"),
+                ("PyYAML", "yaml"), ("pydantic", "pydantic"),
+                ("matplotlib", "matplotlib"),
+            ]:
+                try:
+                    package = __import__(import_name)
+                    report["dependency_versions"][package_name] = getattr(package, "__version__", "unknown")
+                except Exception as exc:
+                    report["dependency_versions"][package_name] = f"unavailable: {exc}"
             print("\n=== Python regression suite ===")
             pytest_code = int(pytest.main(["-q", *TESTS]))
         except Exception:
@@ -88,6 +118,12 @@ def main() -> int:
                 report["javascript_check"] = "node_missing"
                 js_code = 2
             else:
+                version_result = subprocess.run(
+                    [node, "--version"], text=True, stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT, check=False,
+                )
+                report["node_version"] = version_result.stdout.strip()
+                print(f"Node.js: {report['node_version']}")
                 html = (root / "workbench/static/index.html").read_text(encoding="utf-8")
                 scripts = re.findall(r"<script>(.*?)</script>", html, re.S)
                 if not scripts:
