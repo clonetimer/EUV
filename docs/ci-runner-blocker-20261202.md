@@ -35,3 +35,20 @@ The independent diagnostic workflow contains no repository checkout, Python depe
 ## Release gate
 
 Do not merge or release on the basis of Run #790 alone. Resume the release gate only after the current head has a successful full workbench CI run, or an explicitly approved equivalent validation with complete logs and environment details, followed by the outstanding Windows/Linux and system-level experiment acceptance.
+
+## Reproducible local fallback added
+
+The repository now contains `scripts/validate_workbench.py`. It loads the repository root under the expected `euv_sim` package name, runs the same 16 Workbench regression test modules as CI, checks the inline JavaScript with Node.js, and writes timestamped `.log` and `.json` evidence under `artifacts/local-validation/`.
+
+The GitHub workbench workflow now calls this shared script and uploads the validation evidence artifact even when tests fail (when the runner reaches the upload step). README documents the same command for Windows PowerShell and Linux shells.
+
+Commands:
+
+```bash
+python -m pip install numpy scipy h5py pyyaml pydantic matplotlib pytest
+python scripts/validate_workbench.py
+```
+
+`--skip-js` is available only for temporary diagnosis and is not acceptable as release-gate evidence.
+
+This provides a reproducible local/approved-runner fallback. It does not itself mean the current head has passed: a complete log and JSON report from an actual execution must be reviewed and retained.
