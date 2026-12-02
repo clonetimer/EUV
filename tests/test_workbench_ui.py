@@ -261,3 +261,19 @@ def test_system_topology_exports_device_health_and_alarm_snapshot_report():
     assert "当前运行报警" in html
     assert "不代表长期健康诊断或真实设备状态" in html
     assert "degraded_signal_count" in html
+
+
+
+def test_experiment_results_offer_same_device_baseline_fault_signal_comparison():
+    page = Path(__file__).parents[1] / "workbench" / "static" / "index.html"
+    html = page.read_text(encoding="utf-8")
+    assert "设备信号：正常基线 / 故障工况并排对照" in html
+    assert 'id="pairedSignalSeed"' in html
+    assert 'id="pairedSignalDevice"' in html
+    assert 'id="pairedSignalName"' in html
+    assert 'id="pairedSignalCanvas"' in html
+    assert "loadPairedSignalComparison" in html
+    assert "正常基线" in html
+    assert "故障工况" in html
+    assert "native_sample_times_no_interpolation" in html
+    assert "loadSystemTopology();" in html
