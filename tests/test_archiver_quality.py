@@ -24,3 +24,11 @@ def test_archiver_persists_slow_signal_quality_and_usability(tmp_path):
         assert archive["devices/slow/PRESSURE_ZONES"][0] == 9.5
         assert archive["devices/slow_quality/PRESSURE_ZONES"][0] == int(Quality.DEGRADED)
         assert bool(archive["devices/slow_usable/PRESSURE_ZONES"][0]) is True
+
+def test_archiver_rejects_misaligned_slow_quality_arrays(tmp_path):
+    archiver = Archiver(str(tmp_path / "misaligned.h5"))
+    archiver.track_signal("PRESSURE_ZONES")
+    archiver.slow_t.append(1.0)
+    archiver.slow_series["PRESSURE_ZONES"].append(10.0)
+    with __import__("pytest").raises(ValueError, match="length mismatch"):
+        archiver.finalize([], SimpleNamespace(log=[], state={}))
