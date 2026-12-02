@@ -432,8 +432,8 @@ def read_paired_signal_history(
             "min": float(np.min(values)),
             "max": float(np.max(values)),
             "std": float(np.std(values, ddof=1)) if len(values) > 1 else None,
-            "first_time_s": usable_samples[0]["time_s"],
-            "last_time_s": usable_samples[-1]["time_s"],
+            "first_time_s": included_samples[0]["time_s"],
+            "last_time_s": included_samples[-1]["time_s"],
         }
     def summarize_window(samples, start_s, end_s):
         selected = [item for item in samples
