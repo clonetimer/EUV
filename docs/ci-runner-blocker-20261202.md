@@ -1,0 +1,37 @@
+# GitHub Actions Runner Blocker — 2026-12-02
+
+## Scope
+
+This record separates repository test failures from failures that occur before a job exposes any step-level evidence. It does not claim a root cause that the available GitHub evidence cannot establish.
+
+## Evidence
+
+| Run | Workflow | Runner | Result | Job/step evidence |
+|---|---|---|---|---|
+| #804 / 46887456840 | EUV workbench tests | ubuntu-latest | failure | Job completed as failure; steps unavailable; job log endpoint returned BlobNotFound |
+| #808 / 46890267159 | EUV workbench tests | ubuntu-latest | failure | Job completed as failure; steps unavailable; job log endpoint returned BlobNotFound |
+| #1 / 46892048530 | EUV runner diagnostic | ubuntu-latest | failure | Minimal echo-only job; steps unavailable; job log endpoint returned BlobNotFound |
+| #812 / 46896093601 | EUV runner diagnostic | ubuntu-22.04 and ubuntu-24.04 | both failed | Both matrix jobs failed without step records; both job log endpoints returned BlobNotFound |
+| #812 / 46896093539 | EUV workbench tests | ubuntu-latest | failure | Job completed as failure; steps unavailable; job log endpoint returned BlobNotFound |
+
+The independent diagnostic workflow contains no repository checkout, Python dependency installation, simulation import, or test execution. Its two Ubuntu LTS matrix jobs failed in the same no-step/no-log pattern as the workbench workflow.
+
+## Current conclusion
+
+- The available evidence does **not** identify a Python test failure, JavaScript syntax failure, or EUV simulation defect in these runs because none of the relevant steps is exposed as having started.
+- The evidence strongly localizes the blocker before normal job-step execution, but it does **not** distinguish among repository Actions policy, organization/account policy or billing, runner provisioning, GitHub Actions service-side execution, or log-storage/connector retrieval failure.
+- Do not label the current head CI as passed.
+- The last known successful full workbench CI remains Run #790 on an earlier commit. It is not validation of the current head.
+
+## Owner-side recovery checklist
+
+1. In repository Settings → Actions → General, confirm Actions are enabled and the permitted actions policy allows the configured actions.
+2. Check organization-level Actions policies and runner-group access for this repository.
+3. Check account/organization billing, spending limits, and Actions usage restrictions.
+4. Check GitHub Status for Actions/hosted-runner incidents around the run timestamps.
+5. Open each run in the GitHub web UI and inspect the run summary/annotations; the API connector currently cannot retrieve job steps or logs.
+6. If hosted runners remain unavailable, use an approved self-hosted runner or local reproducible test environment, and retain the full command output as evidence.
+
+## Release gate
+
+Do not merge or release on the basis of Run #790 alone. Resume the release gate only after the current head has a successful full workbench CI run, or an explicitly approved equivalent validation with complete logs and environment details, followed by the outstanding Windows/Linux and system-level experiment acceptance.
