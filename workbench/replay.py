@@ -456,3 +456,60 @@ def read_paired_signal_history(
             "不同随机轨迹的时间序列差异不单独证明因果关系",
         ],
     }
+
+
+
+def summarize_multiseed_recovery(seed_results: list[dict]) -> dict:
+    """Aggregate post-fault deviations across seeds; never infer recovery success."""
+    import statistics
+
+    grouped: dict[tuple[str, str], list[dict]] = {}
+    for result in seed_results:
+        for window in result.get("fault_windows", []):
+            recovery = window.get("recovery", {})
+            key = (window["le_id"], window["fault_code"])
+            grouped.setdefault(key, []).append({
+                "seed": int(result["seed"]),
+                "absolute_deviation": recovery.get("absolute_deviation"),
+                "relative_deviation": recovery.get("relative_deviation"),
+                "status": recovery.get("status"),
+                "fault_after_count": window.get("fault", {}).get("after", {}).get("count", 0),
+                "baseline_after_count": window.get("baseline", {}).get("after", {}).get("count", 0),
+            })
+
+    summaries = []
+    for (le_id, fault_code), rows in sorted(grouped.items()):
+        absolute = [float(row["absolute_deviation"]) for row in rows
+                    if row["absolute_deviation"] is not None and math.isfinite(float(row["absolute_deviation"]))]
+        relative = [float(row["relative_deviation"]) for row in rows
+                    if row["relative_deviation"] is not None and math.isfinite(float(row["relative_deviation"]))]
+        def stats(values):
+            return {
+                "count": len(values),
+                "mean": statistics.fmean(values) if values else None,
+                "median": float(np.median(values)) if values else None,
+                "min": min(values) if values else None,
+                "max": max(values) if values else None,
+                "std": statistics.stdev(values) if len(values) > 1 else None,
+            }
+        summaries.append({
+            "le_id": le_id,
+            "fault_code": fault_code,
+            "seed_count": len(rows),
+            "classified_recovery_count": 0,
+            "absolute_deviation": stats(absolute),
+            "relative_deviation": stats(relative),
+            "seed_results": rows,
+            "status": "descriptive_only_no_recovery_tolerance",
+        })
+    return {
+        "seed_count": len(seed_results),
+        "summaries": summaries,
+        "interpretation": "multi_seed_descriptive_recovery_deviation",
+        "limitations": [
+            "跨随机种子只汇总故障后相对基线的描述性偏差",
+            "未登记信号级恢复容差与持续时间判据，不计算恢复成功率或恢复时间",
+            "缺失归档或样本不足的 Seed 保留在逐 Seed 结果中，不补零",
+            "各 Seed 的统计不构成时间对齐的逐点配对推断",
+        ],
+    }
