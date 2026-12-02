@@ -2,6 +2,7 @@
 """Generate an auditable 12-scenario fault-evidence coverage matrix."""
 from __future__ import annotations
 import argparse
+import ast
 import csv
 import importlib.util
 import json
@@ -19,10 +20,35 @@ def load_repository_package(root: Path) -> None:
     sys.modules["euv_sim"] = module
     spec.loader.exec_module(module)
 
+def discover_scenario_tests(root: Path) -> dict[str, list[str]]:
+    """Find pytest functions that explicitly reference each scenario ID."""
+    found: dict[str, list[str]] = {f"SCN-{i:03d}": [] for i in range(1, 13)}
+    for path in sorted((root / "tests").glob("test_*.py")):
+        try:
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+        except (OSError, SyntaxError):
+            continue
+        for node in ast.walk(tree):
+            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) or not node.name.startswith("test_"):
+                continue
+            literals = {item.value for item in ast.walk(node)
+                        if isinstance(item, ast.Constant) and isinstance(item.value, str)}
+            haystack = node.name + " " + " ".join(literals)
+            for index in range(1, 13):
+                scenario = f"SCN-{index:03d}"
+                compact = f"SCN{index:03d}"
+                if scenario in haystack or compact in haystack:
+                    found[scenario].append(
+                        f"{path.relative_to(root).as_posix()}::{node.name}"
+                    )
+    return {key: sorted(set(value)) for key, value in found.items()}
+
+
 def build_matrix() -> list[dict]:
     from euv_sim.workbench.catalog import list_scenarios, list_signals
     signals = {item["name"] for item in list_signals()}
     scenarios = {item["name"]: item for item in list_scenarios()}
+    test_refs = discover_scenario_tests(Path(__file__).resolve().parents[1])
     rows = []
     for index in range(1, 13):
         name = f"SCN-{index:03d}"
@@ -57,6 +83,12 @@ def build_matrix() -> list[dict]:
             "description": scenario.get("description", ""),
             "fault_count": len(faults),
             "faults": faults,
+            "regression_tests": test_refs.get(name, []),
+            "regression_test_count": len(test_refs.get(name, [])),
+            "regression_test_status": (
+                "test_references_present_not_execution_proof"
+                if test_refs.get(name) else "no_scenario_specific_test_reference"
+            ),
             "effect_check_count": len(checks),
             "mapped_faults": mapping_complete,
             "missing_signals": missing_signals,
@@ -81,13 +113,16 @@ def main() -> int:
         json.dumps(rows, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     fields = ["scenario", "registered", "fault_count", "effect_check_count",
-              "mapped_faults", "has_acceptance_predicate", "review_required",
-              "conditional", "missing_signals", "evidence_status"]
+              "mapped_faults", "regression_test_count", "regression_test_status",
+              "has_acceptance_predicate", "review_required", "conditional",
+              "missing_signals", "evidence_status"]
     with (out / "scenario-evidence-matrix.csv").open("w", newline="", encoding="utf-8-sig") as stream:
         writer = csv.DictWriter(stream, fieldnames=fields, extrasaction="ignore")
         writer.writeheader()
         for row in rows:
-            writer.writerow({**row, "missing_signals": ";".join(row.get("missing_signals", []))})
+            writer.writerow({**row,
+                             "missing_signals": ";".join(row.get("missing_signals", [])),
+                             "regression_test_count": row.get("regression_test_count", 0)})
     print(f"Scenario evidence matrix: {out}")
     for row in rows:
         print(f"{row['scenario']}: {row['evidence_status']}")
