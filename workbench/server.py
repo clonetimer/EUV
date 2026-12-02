@@ -263,7 +263,8 @@ class Handler(BaseHTTPRequestHandler):
                         state = (
                             "alarm" if le_id in alarm_devices else
                             "fault_injection" if le_id in active_faults else
-                            "telemetry_observed" if observed else
+                            "telemetry_observed" if usable_count > 0 else
+                            "telemetry_degraded" if observed else
                             "telemetry_missing" if running and interface_signals else
                             "running" if running else
                             "completed" if run_state.get("status") in ("completed", "stopped") else
