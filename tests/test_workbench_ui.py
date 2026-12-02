@@ -206,11 +206,11 @@ def test_device_trends_support_multi_signal_overlay_and_alarm_time_markers():
 def test_alarm_list_supports_device_trend_navigation_and_related_fault_scenario_lookup():
     page = Path(__file__).parents[1] / "workbench" / "static" / "index.html"
     html = page.read_text(encoding="utf-8")
-    assert "查看设备与趋势" in html
-    assert "查找关联故障实验" in html
+    assert "定位报警时刻与设备趋势" in html
+    assert "预配置关联故障实验" in html
     assert "selectEquipment(a.le_id" in html
     assert "f.le_id===a.le_id" in html
-    assert "暂无登记的关联故障场景" in html
+    assert "暂无登记的关联故障场景；未选择无关场景。" in html
 
 
 def test_multi_signal_overlay_is_present_and_uses_actual_history():
