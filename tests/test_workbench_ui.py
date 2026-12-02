@@ -394,3 +394,11 @@ def test_replay_exposes_le07_to_le08_per_drop_transfer_audit():
     assert "LE-07 → LE-08 逐滴能量传递" in html
     assert "缺失" in html
     assert "不等同于独立光学物理验证" in html
+
+def test_replay_shows_tin_fate_and_le14_dose_reconciliation():
+    page = Path(__file__).parents[1] / "workbench" / "static" / "index.html"
+    html = page.read_text(encoding="utf-8")
+    assert "tin_fate_accounting" in html
+    assert "已触发锡质量去向" in html
+    assert "le14_dose_accumulation" in html
+    assert "LE-14 累计剂量" in html
