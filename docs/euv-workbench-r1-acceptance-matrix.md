@@ -443,3 +443,17 @@
 | 容差判据 | 未登记恢复容差/持续时间时不得判定恢复成功或失败 |
 | 状态 | 数据不足为 insufficient_data；有数据但无判据为 not_classified_no_recovery_tolerance |
 | 恢复时间 | 无判据时 recovery_time_s 必须为 null |
+
+
+## 多随机种子恢复偏差验收
+
+| 项目 | 验收要求 |
+|---|---|
+| Seed 范围 | 只使用已完成任务 manifest 中登记的全部 Seed |
+| 归档来源 | 每个 Seed 对应的 baseline/fault HDF5 任务归档 |
+| 故障窗口 | 由场景 FaultSpec 的 LE、code、t_start、t_end 定义 |
+| 分组 | 按 LE ID + FaultSpec code 汇总 |
+| 统计 | 绝对/相对故障后偏差的 n、均值、中位数、极值、标准差 |
+| 缺失处理 | 缺失 Seed 保留在总数分母和逐 Seed 结果中，不补零 |
+| 恢复判定 | 无工程确认容差与持续时间判据时不得输出恢复成功率/恢复时间 |
+| 语义 | ICD validity 不等于 recovery tolerance |
