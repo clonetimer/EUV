@@ -31,3 +31,6 @@ Use the adjacent `.zip.sha256` file to verify the archive before extraction. Kee
 ## Evidence interpretation
 
 A successful result establishes that the packaged Workbench regression suite and JavaScript syntax check passed in the recorded host environment. It does not replace Windows/Linux GUI operation, full 12-scenario physical-effect acceptance, independent EUV metrology validation, or a release review.
+## Scenario evidence matrix
+
+The validation run also creates `artifacts/local-validation/scenario-evidence/scenario-evidence-matrix.csv` and `.json`. The matrix distinguishes baseline scenarios with native acceptance predicates, mapped fault-effect evidence, conditional observability, and mandatory physics review. It is a static coverage audit; it does not claim that all scenarios were physically validated.
