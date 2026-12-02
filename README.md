@@ -315,3 +315,10 @@ python scripts/validate_workbench.py
 ```
 
 Windows PowerShell 使用相同命令。脚本会运行与 GitHub Actions 相同的 Workbench 回归测试集合，并在 `artifacts/local-validation/` 生成文本日志和 JSON 汇总。默认同时要求 Node.js 并执行工作台内联 JavaScript 语法检查；`--skip-js` 仅适用于临时排障，不可作为发布验收证据。
+### CI 构建主机验收包
+
+CI 在工作台测试前先构建 `EUV-host-acceptance-<commit>.zip`，并生成 `.zip.sha256` 与 `.manifest.json`，随后上传为 `euv-host-acceptance-<run_id>` 工件。压缩包包含源码、统一验收程序、Windows PowerShell/Linux 启动脚本及依赖清单。下载与执行说明见 `docs/host-acceptance-package-README.md`。若 GitHub Runner 在步骤启动前失败，则不会产生工件；不能把已配置构建流程等同于已成功生成压缩包。
+
+### 12 类场景证据矩阵
+
+统一验收程序同时生成 `scenario-evidence-matrix.csv/json`，区分 SCN-001/002 原生验收谓词、故障场景证据映射、条件可观测性及必须人工审查的场景。证据映射完整不代表故障仿真已通过或物理效应已独立验证。
