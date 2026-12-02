@@ -351,3 +351,37 @@ def test_archived_balance_audit_flags_nonclosure_and_missing_components():
     assert result["energy_partition"]["status"] == "not_assessable_missing_components"
     assert "euv_outband_J" in result["energy_partition"]["missing_components"]
     assert result["tin_mass_accounting"]["status"] == "outside_roundoff_tolerance"
+
+def test_if_energy_transfer_audit_reconstructs_per_drop_optical_energy():
+    from euv_sim.workbench.replay import audit_if_energy_transfer
+    pulse = {
+        "drop_id": 42,
+        "euv_source": {"E_IB": 2.0},
+        "collector_if": {
+            "E_IB": 2.0, "E_IF": 0.08, "collect_frac": 0.5,
+            "R": 0.8, "T_geom": 0.5, "T_spectral": 0.5, "T_gas": 0.5,
+        },
+    }
+    result = audit_if_energy_transfer([pulse])
+    assert result["status"] == "consistent_with_archived_transfer_equation"
+    assert result["checked_drop_count"] == 1
+    assert result["drop_results"][0]["drop_id"] == 42
+    assert result["drop_results"][0]["E_IF_reconstructed_J"] == pytest.approx(0.08)
+
+
+def test_if_energy_transfer_audit_reports_missing_factors_and_mismatch():
+    from euv_sim.workbench.replay import audit_if_energy_transfer
+    complete = {
+        "drop_id": 7,
+        "euv_source": {"E_IB": 1.0},
+        "collector_if": {
+            "E_IF": 0.2, "collect_frac": 0.5, "R": 0.8,
+            "T_geom": 0.5, "T_spectral": 0.5, "T_gas": 0.5,
+        },
+    }
+    missing = {"drop_id": 8, "euv_source": {"E_IB": 1.0}, "collector_if": {"E_IF": 0.1}}
+    result = audit_if_energy_transfer([complete, missing])
+    assert result["status"] == "inconsistent"
+    assert result["checked_drop_count"] == 1
+    assert result["missing_transfer_data_count"] == 1
+    assert result["inconsistent_drop_count"] == 1
