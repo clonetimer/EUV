@@ -404,17 +404,29 @@ def read_paired_signal_history(
     fault = read_one(fault_archive)
 
     def summarize(samples):
-        usable_samples = [item for item in samples if item.get("usable") is not False]
-        values = np.asarray([item["value"] for item in usable_samples], dtype=float)
+        included_samples = [item for item in samples if item.get("usable") is not False]
+        values = np.asarray([item["value"] for item in included_samples], dtype=float)
         excluded = sum(item.get("usable") is False for item in samples)
+        verified_usable = sum(item.get("usable") is True for item in included_samples)
+        unknown_quality = sum(item.get("usable") is None for item in included_samples)
+        quality_completeness = (
+            "complete" if unknown_quality == 0 else
+            "unknown" if verified_usable == 0 else "partial"
+        )
         if not len(values):
-            return {"count": 0, "raw_count": len(samples), "excluded_unusable_count": excluded,
+            return {"count": 0, "raw_count": len(samples),
+                    "verified_usable_count": 0, "unknown_quality_count": 0,
+                    "excluded_unusable_count": excluded,
+                    "quality_completeness": "complete",
                     "mean": None, "median": None, "min": None, "max": None,
                     "std": None, "first_time_s": None, "last_time_s": None}
         return {
             "count": int(len(values)),
             "raw_count": len(samples),
+            "verified_usable_count": int(verified_usable),
+            "unknown_quality_count": int(unknown_quality),
             "excluded_unusable_count": int(excluded),
+            "quality_completeness": quality_completeness,
             "mean": float(np.mean(values)),
             "median": float(np.median(values)),
             "min": float(np.min(values)),
