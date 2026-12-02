@@ -117,6 +117,54 @@ def audit_archived_balances(balances: dict) -> dict:
                                          "missing_components": sorted(set(mass_keys) - set(mass))}
     return result
 
+
+def audit_if_energy_transfer(pulses: list[dict]) -> dict:
+    """Check archived per-drop LE-07 to LE-08 transfer arithmetic only."""
+    required = ("E_IB", "E_IF", "collect_frac", "R", "T_geom", "T_spectral", "T_gas")
+    rows = []
+    missing = 0
+    for pulse in pulses:
+        source = pulse.get("euv_source", {})
+        collector = pulse.get("collector_if", {})
+        values = {"E_IB": source.get("E_IB", collector.get("E_IB"))}
+        values.update({key: collector.get(key) for key in required if key != "E_IB"})
+        if any(value is None for value in values.values()):
+            missing += 1
+            continue
+        try:
+            numeric = {key: float(value) for key, value in values.items()}
+        except (TypeError, ValueError):
+            missing += 1
+            continue
+        expected = (numeric["E_IB"] * numeric["collect_frac"] * numeric["R"]
+                    * numeric["T_geom"] * numeric["T_spectral"] * numeric["T_gas"])
+        actual = numeric["E_IF"]
+        residual = actual - expected
+        tolerance = max(1e-15, abs(actual) * 1e-10)
+        rows.append({
+            "drop_id": int(pulse["drop_id"]),
+            "E_IB_J": numeric["E_IB"],
+            "E_IF_archived_J": actual,
+            "E_IF_reconstructed_J": expected,
+            "residual_J": residual,
+            "tolerance_J": tolerance,
+            "status": "consistent_with_archived_transfer_equation" if abs(residual) <= tolerance else "inconsistent_with_archived_transfer_equation",
+        })
+    checked = len(rows)
+    failed = sum(row["status"] != "consistent_with_archived_transfer_equation" for row in rows)
+    return {
+        "status": ("not_assessable_no_complete_records" if checked == 0 else
+                   "inconsistent" if failed else "consistent_with_archived_transfer_equation"),
+        "checked_drop_count": checked,
+        "missing_transfer_data_count": missing,
+        "inconsistent_drop_count": failed,
+        "max_abs_residual_J": max((abs(row["residual_J"]) for row in rows), default=None),
+        "drop_results": rows,
+        "basis": "E_IF = E_IB * collect_frac * R * T_geom * T_spectral * T_gas",
+        "interpretation": "archive/model-interface arithmetic consistency only; not independent optical-physics validation",
+    }
+
+
 def read_replay(root: str | Path, run_id: str, time_s: float | None = None) -> dict:
     archive = _run_file(root, run_id)
     with h5py.File(archive, "r") as f:
@@ -204,8 +252,12 @@ def read_replay(root: str | Path, run_id: str, time_s: float | None = None) -> d
                 values = np.asarray(ds, dtype=float).tolist()
                 balances[name] = dict(zip(names, values))
         balance_checks = audit_archived_balances(balances)
+        cross_stage_checks = {
+            "le07_to_le08_optical_energy": audit_if_energy_transfer(pulses)
+        }
         return {
             "run_id": run_id,
+            "cross_stage_checks": cross_stage_checks,
             "metadata": metadata,
             "balance_checks": balance_checks,
             "cursor_time_s": cursor,
