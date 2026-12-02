@@ -323,3 +323,22 @@ def test_paired_signal_view_displays_post_fault_recovery_deviation_without_verdi
     assert "未登记恢复容差" in html
     assert "item.absolute_deviation" in html
     assert "item.relative_deviation" in html
+
+
+
+def test_multiseed_recovery_summary_action_is_available_in_experiment_results():
+    page = Path(__file__).parents[1] / "workbench" / "static" / "index.html"
+    html = page.read_text(encoding="utf-8")
+    assert "汇总多随机种子故障后偏差" in html
+    assert "/recovery/" in html
+    assert "multiSeedRecovery" in html
+    assert "不作恢复成功判定" in html
+
+
+def test_multiseed_recovery_api_uses_completed_task_seed_archives_and_faultspec():
+    server = (Path(__file__).parents[1] / "workbench" / "server.py").read_text(encoding="utf-8")
+    assert '"/recovery/" in path' in server
+    assert 'manifest.get("status") != "completed"' in server
+    assert 'result.get("seeds")' in server
+    assert 'fault.t_start' in server and 'fault.t_end' in server
+    assert "summarize_multiseed_recovery(seed_results)" in server
