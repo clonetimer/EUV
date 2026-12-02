@@ -393,3 +393,20 @@ def test_if_energy_transfer_audit_reports_missing_factors_and_mismatch():
     assert result["checked_drop_count"] == 1
     assert result["missing_transfer_data_count"] == 1
     assert result["inconsistent_drop_count"] == 1
+
+def test_if_energy_transfer_audit_reconciles_le14_cumulative_dose():
+    from euv_sim.workbench.replay import audit_if_energy_transfer
+    pulse = {
+        "drop_id": 42,
+        "quality_flags": {"fired": True},
+        "euv_source": {"E_IB": 2.0},
+        "collector_if": {
+            "E_IF": 0.1, "collect_frac": 0.5, "R": 0.8,
+            "T_geom": 0.5, "T_spectral": 0.5, "T_gas": 0.5,
+        },
+    }
+    result = audit_if_energy_transfer(
+        [pulse], {"energy_balance": {"if_dose_delivered_J": 0.1}}
+    )
+    assert result["le14_dose_accumulation"]["status"] == "consistent_with_archived_drop_sum"
+    assert result["le14_dose_accumulation"]["residual_J"] == pytest.approx(0.0)
