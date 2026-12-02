@@ -16,6 +16,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Build host acceptance ZIP and SHA-256 manifest
+        run: python scripts/package_host_acceptance.py --output-dir artifacts/host-acceptance
+      - name: Upload host acceptance package
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: euv-host-acceptance-${{ github.run_id }}
+          path: artifacts/host-acceptance/
+          if-no-files-found: warn
+          retention-days: 30
       - name: Install simulation and test dependencies
         run: |
           python -m pip install --upgrade pip
