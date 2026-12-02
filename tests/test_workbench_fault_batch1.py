@@ -80,3 +80,29 @@ def test_drop_id_pairs_include_multi_drop_effect_distribution():
     assert row["paired_delta_stdev"] is not None
     assert row["paired_delta_min"] <= row["paired_delta_median"] <= row["paired_delta_max"]
     assert 0.0 <= row["changed_fraction"] <= 1.0
+
+def test_fault_sample_collector_keeps_missing_quality_unknown():
+    from euv_sim.workbench.fault_experiments import _collecting_callback
+    rows = []
+    observe = _collecting_callback(rows)
+    observe({"sim_time_s": 0.1, "signals": {
+        "EUV_CE": {"value": 0.03, "time_ns": 100000000}
+    }})
+    assert len(rows) == 1
+    assert rows[0]["usable"] is None
+    assert rows[0]["quality"] is None
+
+
+def test_fault_window_stats_separate_usable_unknown_and_unusable_samples():
+    from euv_sim.workbench.fault_experiments import _window_stats
+    rows = [
+        {"signal": "EUV_CE", "time_s": 1.0, "value": 0.03, "usable": True},
+        {"signal": "EUV_CE", "time_s": 2.0, "value": 0.02, "usable": False},
+        {"signal": "EUV_CE", "time_s": 3.0, "value": 0.01, "usable": None},
+    ]
+    result = _window_stats(rows, "EUV_CE", 0.0, 4.0)
+    assert result["count"] == 1
+    assert result["raw_count"] == 3
+    assert result["excluded_unusable_count"] == 1
+    assert result["unknown_quality_count"] == 1
+    assert result["median"] == 0.03
