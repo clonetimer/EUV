@@ -297,3 +297,20 @@ def test_paired_signal_comparison_displays_descriptive_statistics():
     assert "data.fault_summary" in html
     assert "标准差" in html
     assert "pairedSignalStats" in html
+
+
+def test_paired_signal_view_displays_fault_relative_before_during_after_windows():
+    page = Path(__file__).parents[1] / "workbench" / "static" / "index.html"
+    html = page.read_text(encoding="utf-8")
+    assert "故障前" in html
+    assert "故障期间" in html
+    assert "故障后" in html
+    assert "data.fault_windows" in html
+    assert "样本不足" in html
+
+
+def test_paired_signal_api_checks_seed_membership_and_fault_spec_window():
+    server = (Path(__file__).parents[1] / "workbench" / "server.py").read_text(encoding="utf-8")
+    assert "seed not in allowed_seeds" in server
+    assert "fault.t_start" in server and "fault.t_end" in server
+    assert "fault_windows" in server
