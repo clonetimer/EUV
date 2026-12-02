@@ -77,3 +77,21 @@ def _cached_system_topology() -> dict:
             "仅展示已声明并通过 ICD validate 的连接",
         ],
     }
+
+
+
+def summarize_device_signals(interface_signals: list[str], current_signals: dict) -> dict:
+    """Summarize only the current samples belonging to one device's ICD ports."""
+    observed = {
+        name: current_signals[name]
+        for name in interface_signals if name in current_signals
+    }
+    usable_count = sum(
+        1 for sample in observed.values() if sample.get("usable", True)
+    )
+    return {
+        "observed_signals": observed,
+        "observed_signal_count": len(observed),
+        "usable_signal_count": usable_count,
+        "degraded_signal_count": len(observed) - usable_count,
+    }
