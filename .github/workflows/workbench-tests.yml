@@ -10,7 +10,7 @@ on:
 jobs:
   workbench-tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -20,21 +20,13 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install numpy scipy h5py pyyaml pydantic matplotlib pytest
-      - name: Expose repository as euv_sim package
-        run: |
-          ln -s "$GITHUB_WORKSPACE" "$RUNNER_TEMP/euv_sim"
-          echo "PYTHONPATH=$RUNNER_TEMP" >> "$GITHUB_ENV"
-      - name: Run workbench adapter and worker tests
-        run: python -m pytest -q tests/test_workbench_topology.py tests/test_workbench_catalog.py tests/test_workbench_scenarios.py tests/test_workbench_worker.py tests/test_workbench_ui.py tests/test_workbench_replay.py tests/test_workbench_fault_effects.py tests/test_workbench_fault_experiments.py tests/test_workbench_fault_batch1.py tests/test_workbench_fault_batch2.py tests/test_workbench_fault_batch3.py tests/test_workbench_fault_batch4.py tests/test_workbench_fault_multiseed.py tests/test_workbench_experiment_api.py tests/test_workbench_server.py tests/test_archiver_quality.py
-
-      - name: Check workbench JavaScript syntax
-        run: |
-          python - <<'PY'
-          from pathlib import Path
-          import re
-          html = Path("workbench/static/index.html").read_text(encoding="utf-8")
-          scripts = re.findall(r"<script>(.*?)</script>", html, re.S)
-          assert scripts, "no inline workbench script found"
-          Path("/tmp/euv-workbench.js").write_text("\\n".join(scripts), encoding="utf-8")
-          PY
-          node --check /tmp/euv-workbench.js
+      - name: Run reproducible workbench validation
+        run: python scripts/validate_workbench.py --output-dir artifacts/local-validation
+      - name: Upload validation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: euv-workbench-validation-${{ github.run_id }}
+          path: artifacts/local-validation/
+          if-no-files-found: warn
+          retention-days: 14
