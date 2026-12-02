@@ -383,9 +383,20 @@ def read_paired_signal_history(
                 return []
             times = np.asarray(f["time/slow"], dtype=float)
             values = np.asarray(f[f"devices/slow/{signal_name}"], dtype=float)
+            quality_path = f"devices/slow_quality/{signal_name}"
+            usable_path = f"devices/slow_usable/{signal_name}"
+            qualities = (np.asarray(f[quality_path], dtype=np.uint16)
+                         if quality_path in f else None)
+            usability = (np.asarray(f[usable_path], dtype=bool)
+                         if usable_path in f else None)
             count = min(len(times), len(values))
             return [
-                {"time_s": float(times[i]), "value": float(values[i])}
+                {
+                    "time_s": float(times[i]),
+                    "value": float(values[i]),
+                    "quality": int(qualities[i]) if qualities is not None and i < len(qualities) else None,
+                    "usable": bool(usability[i]) if usability is not None and i < len(usability) else None,
+                }
                 for i in range(count) if math.isfinite(float(values[i]))
             ]
 
@@ -393,22 +404,25 @@ def read_paired_signal_history(
     fault = read_one(fault_archive)
 
     def summarize(samples):
-        values = np.asarray([item["value"] for item in samples], dtype=float)
+        usable_samples = [item for item in samples if item.get("usable") is not False]
+        values = np.asarray([item["value"] for item in usable_samples], dtype=float)
+        excluded = sum(item.get("usable") is False for item in samples)
         if not len(values):
-            return {"count": 0, "mean": None, "median": None, "min": None,
-                    "max": None, "std": None, "first_time_s": None,
-                    "last_time_s": None}
+            return {"count": 0, "raw_count": len(samples), "excluded_unusable_count": excluded,
+                    "mean": None, "median": None, "min": None, "max": None,
+                    "std": None, "first_time_s": None, "last_time_s": None}
         return {
             "count": int(len(values)),
+            "raw_count": len(samples),
+            "excluded_unusable_count": int(excluded),
             "mean": float(np.mean(values)),
             "median": float(np.median(values)),
             "min": float(np.min(values)),
             "max": float(np.max(values)),
             "std": float(np.std(values, ddof=1)) if len(values) > 1 else None,
-            "first_time_s": samples[0]["time_s"],
-            "last_time_s": samples[-1]["time_s"],
+            "first_time_s": usable_samples[0]["time_s"],
+            "last_time_s": usable_samples[-1]["time_s"],
         }
-
     def summarize_window(samples, start_s, end_s):
         selected = [item for item in samples
                     if (start_s is None or item["time_s"] >= start_s)
@@ -416,7 +430,7 @@ def read_paired_signal_history(
         summary = summarize(selected)
         summary["window_start_s"] = start_s
         summary["window_end_s"] = end_s
-        summary["status"] = "available" if len(selected) >= 2 else "sparse" if selected else "no_samples"
+        summary["status"] = "available" if summary["count"] >= 2 else "sparse" if summary["count"] else "no_usable_samples" if summary["raw_count"] else "no_samples"
         return summary
 
     window_results = []
