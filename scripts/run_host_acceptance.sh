@@ -6,7 +6,7 @@ cd "$REPO_ROOT"
 echo "EUV Workbench host acceptance"
 echo "Repository: $REPO_ROOT"
 python3 --version
-node --version
+if command -v node >/dev/null 2>&1; then node --version; else echo "Node.js is not installed; validator will record this as a failed JavaScript check."; fi
 python3 -m pip install --upgrade pip
 python3 -m pip install -r requirements-host-acceptance.txt
 python3 scripts/validate_workbench.py --output-dir "$OUTPUT_DIR"
