@@ -3,7 +3,7 @@ import h5py
 import numpy as np
 import pytest
 
-from euv_sim.workbench.replay import list_history, read_replay, read_drop_chain, compare_drop_chain_archives
+from euv_sim.workbench.replay import list_history, read_replay, read_drop_chain, compare_drop_chain_archives, read_paired_signal_history
 
 
 def _write_archive(root, run_id):
@@ -150,3 +150,44 @@ def test_compare_drop_chain_archives_rejects_missing_drop_id(tmp_path):
     _write_archive(fault_root, "i" * 32)
     with pytest.raises(KeyError, match="DROP_ID"):
         compare_drop_chain_archives(baseline_root / ("h" * 32) / "result.h5", fault_root / ("i" * 32) / "result.h5", 999)
+
+
+
+def test_read_paired_signal_history_preserves_native_times_without_interpolation(tmp_path):
+    baseline_root = tmp_path / "baseline_pair"
+    fault_root = tmp_path / "fault_pair"
+    baseline_root.mkdir()
+    fault_root.mkdir()
+    baseline_path = _write_archive(baseline_root, "j" * 32)
+    fault_path = _write_archive(fault_root, "k" * 32)
+    with h5py.File(fault_path, "a") as f:
+        f["devices/slow/PRESSURE_ZONES"][...] = np.asarray([11.0, 10.0, 9.0])
+
+    result = read_paired_signal_history(
+        baseline_path, fault_path, "PRESSURE_ZONES"
+    )
+    assert result["baseline"] == [
+        {"time_s": 0.0, "value": 10.0},
+        {"time_s": 1.0, "value": 9.0},
+        {"time_s": 2.0, "value": 8.0},
+    ]
+    assert result["fault"] == [
+        {"time_s": 0.0, "value": 11.0},
+        {"time_s": 1.0, "value": 10.0},
+        {"time_s": 2.0, "value": 9.0},
+    ]
+    assert result["alignment"] == "native_sample_times_no_interpolation"
+
+
+def test_read_paired_signal_history_returns_empty_for_missing_signal(tmp_path):
+    baseline_root = tmp_path / "baseline_missing"
+    fault_root = tmp_path / "fault_missing"
+    baseline_root.mkdir()
+    fault_root.mkdir()
+    baseline_path = _write_archive(baseline_root, "l" * 32)
+    fault_path = _write_archive(fault_root, "m" * 32)
+    result = read_paired_signal_history(
+        baseline_path, fault_path, "PRESSURE_ZONES"
+    )
+    assert result["baseline"]
+    assert result["fault"]
