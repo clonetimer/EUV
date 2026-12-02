@@ -34,6 +34,7 @@ TESTS = [
     "tests/test_workbench_experiment_api.py",
     "tests/test_workbench_server.py",
     "tests/test_archiver_quality.py",
+    "tests/test_scenario_evidence_audit.py",
 ]
 
 def load_repository_package(root: Path) -> None:
@@ -75,7 +76,9 @@ def main() -> int:
         "tests": TESTS,
         "pytest_exit_code": None,
         "javascript_check": "skipped" if args.skip_js else "not_run",
-        "javascript_exit_code": None, "overall": "failed",
+        "javascript_exit_code": None,
+        "scenario_audit_exit_code": None,
+        "overall": "failed",
     }
     with contextlib.redirect_stdout(log), contextlib.redirect_stderr(log):
         print(f"EUV workbench validation: {stamp}")
@@ -109,6 +112,16 @@ def main() -> int:
             traceback.print_exc()
             pytest_code = 2
         report["pytest_exit_code"] = pytest_code
+
+        print("\n=== 12-scenario evidence matrix ===")
+        audit_result = subprocess.run(
+            [sys.executable, str(root / "scripts/audit_scenario_evidence.py"),
+             "--output-dir", str(output / "scenario-evidence")],
+            cwd=root, text=True, stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT, check=False,
+        )
+        print(audit_result.stdout)
+        report["scenario_audit_exit_code"] = int(audit_result.returncode)
 
         js_code = 0
         if not args.skip_js:
@@ -150,6 +163,7 @@ def main() -> int:
     report["finished_at_utc"] = dt.datetime.now(dt.timezone.utc).isoformat()
     report["overall"] = (
         "passed" if report["pytest_exit_code"] == 0
+        and report["scenario_audit_exit_code"] == 0
         and (args.skip_js or report["javascript_exit_code"] == 0) else "failed"
     )
     log_path.write_text(text, encoding="utf-8")
