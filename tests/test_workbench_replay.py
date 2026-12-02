@@ -181,6 +181,18 @@ def test_read_paired_signal_history_preserves_native_times_without_interpolation
     assert result["fault_summary"]["mean"] == pytest.approx(10.0)
     assert result["fault_summary"]["min"] == pytest.approx(9.0)
     assert result["fault_summary"]["max"] == pytest.approx(11.0)
+    windowed = read_paired_signal_history(
+        baseline_path, fault_path, "PRESSURE_ZONES",
+        [{"le_id": "LE-10", "fault_code": "VT-F01",
+          "start_s": 1.0, "end_s": 2.0}],
+    )
+    window = windowed["fault_windows"][0]
+    assert window["baseline"]["before"]["count"] == 1
+    assert window["baseline"]["during"]["count"] == 1
+    assert window["baseline"]["after"]["count"] == 1
+    assert window["fault"]["during"]["mean"] == pytest.approx(10.0)
+    assert window["fault"]["during"]["window_start_s"] == 1.0
+    assert window["fault"]["during"]["window_end_s"] == 2.0
 
 
 def test_read_paired_signal_history_returns_empty_for_missing_signal(tmp_path):
