@@ -19,7 +19,7 @@ from .catalog import (
     validate_parameter_overrides,
 )
 from .worker import LocalRunManager
-from .replay import list_history, read_replay, read_drop_chain, compare_drop_chain_archives
+from .replay import list_history, read_replay, read_drop_chain, compare_drop_chain_archives, read_paired_signal_history
 from .fault_experiments import run_fault_comparison, run_fault_multiseed
 from .topology import get_system_topology, summarize_device_signals
 from ..scenarios import REGISTRY
@@ -305,6 +305,40 @@ class Handler(BaseHTTPRequestHandler):
             except FileNotFoundError:
                 self._send(404, {"error": "仿真归档不存在"})
             except (ValueError, OSError) as exc:
+                self._send(400, {"error": str(exc)})
+            return
+        if path.startswith("/api/experiments/") and "/signals/" in path:
+            parts = path.strip("/").split("/")
+            try:
+                task_id, seed, signal_name = parts[2], int(parts[4]), unquote(parts[5])
+                if not re.fullmatch(r"[0-9a-f]{32}", task_id):
+                    raise ValueError("invalid task_id")
+                root = (Path(self.state.output_root) / "fault-experiments" / task_id).resolve()
+                if root.parent != (Path(self.state.output_root) / "fault-experiments").resolve():
+                    raise ValueError("invalid task path")
+                manifest = json.loads((root / "task.json").read_text(encoding="utf-8"))
+                if manifest.get("status") != "completed":
+                    raise ValueError("experiment task is not completed")
+                scenario = REGISTRY.get(manifest.get("scenario"))
+                allowed_devices = {fault.le_id for fault in scenario.faults} if scenario else set()
+                topology = get_system_topology()
+                allowed_signals = {signal for node in topology["nodes"] if node["id"] in allowed_devices for signal in node["interface_signals"]}
+                if signal_name not in allowed_signals:
+                    raise ValueError("signal is not associated with this experiment fault device")
+                if manifest.get("mode") == "single":
+                    baseline_path = root / ("baseline_seed_" + str(seed) + ".h5")
+                    fault_path = root / ("fault_seed_" + str(seed) + ".h5")
+                else:
+                    baseline_path = root / ("seed_" + str(seed)) / "baseline.h5"
+                    fault_path = root / ("seed_" + str(seed)) / "fault.h5"
+                if not baseline_path.is_file() or not fault_path.is_file():
+                    raise FileNotFoundError("paired HDF5 archive missing")
+                self._send(200, read_paired_signal_history(baseline_path, fault_path, signal_name))
+            except FileNotFoundError:
+                self._send(404, {"error": "experiment archive not found"})
+            except KeyError as exc:
+                self._send(404, {"error": str(exc)})
+            except (ValueError, OSError, IndexError) as exc:
                 self._send(400, {"error": str(exc)})
             return
         if path.startswith("/api/experiments/") and "/drops/" in path and path.endswith("/compare"):
