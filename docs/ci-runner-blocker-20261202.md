@@ -52,3 +52,12 @@ python scripts/validate_workbench.py
 `--skip-js` is available only for temporary diagnosis and is not acceptable as release-gate evidence.
 
 This provides a reproducible local/approved-runner fallback. It does not itself mean the current head has passed: a complete log and JSON report from an actual execution must be reviewed and retained.
+
+## Follow-up runs after shared validation runner change
+
+| Run | Workflow | Result | Evidence availability |
+|---|---|---|---|
+| #822 / 46900703643 | EUV workbench tests using shared local validation script | failure | job has no step records; job log/step retrieval returns BlobNotFound |
+| #8 / 46900703611 | runner diagnostic matrix (Ubuntu 22.04/24.04) | both failed | both jobs have no step records; job log/step retrieval returns BlobNotFound |
+
+The workflow refactor and local fallback did not restore hosted execution. These new runs continue the same pre-step failure pattern. The local validation script has been committed but has not been executed in this session; its output is not yet evidence of a pass.
