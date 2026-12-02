@@ -41,15 +41,22 @@ def _cached_system_topology() -> dict:
         params=default_params(), out_h5=None,
         scenario_name="topology-introspection",
     )
-    nodes = [
-        {
+    devices_by_id = {device.le_id: device for device in bundle.devices}
+    nodes = []
+    for cls in DEVICE_CLASSES:
+        device = devices_by_id[cls.le_id]
+        ports = device.ports()
+        producer_signals = sorted(port.name for port in ports if port.direction.value == "out")
+        consumer_signals = sorted(port.name for port in ports if port.direction.value == "in")
+        nodes.append({
             "id": cls.le_id,
             "name": _DEVICE_LABELS.get(cls.le_id, cls.name),
             "model_name": cls.name,
             "fidelity": getattr(cls, "default_fidelity", "L1"),
-        }
-        for cls in DEVICE_CLASSES
-    ]
+            "producer_signals": producer_signals,
+            "consumer_signals": consumer_signals,
+            "interface_signals": sorted(set(producer_signals) | set(consumer_signals)),
+        })
     grouped: dict[tuple[str, str, str], list[str]] = defaultdict(list)
     for link in bundle.links:
         for consumer in link.consumers:
@@ -68,7 +75,7 @@ def _cached_system_topology() -> dict:
         for (source, target, role), signals in sorted(grouped.items())
     ]
     for node in nodes:
-        node["interface_signals"] = sorted({
+        node["connected_signals"] = sorted({
             signal for edge in edges
             if edge["source"] == node["id"] or edge["target"] == node["id"]
             for signal in edge["signals"]
