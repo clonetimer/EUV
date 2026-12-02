@@ -35,6 +35,7 @@ TESTS = [
     "tests/test_workbench_server.py",
     "tests/test_archiver_quality.py",
     "tests/test_scenario_evidence_audit.py",
+    "tests/test_host_acceptance_package.py",
 ]
 
 def load_repository_package(root: Path) -> None:
