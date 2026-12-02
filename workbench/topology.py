@@ -67,6 +67,12 @@ def _cached_system_topology() -> dict:
         }
         for (source, target, role), signals in sorted(grouped.items())
     ]
+    for node in nodes:
+        node["interface_signals"] = sorted({
+            signal for edge in edges
+            if edge["source"] == node["id"] or edge["target"] == node["id"]
+            for signal in edge["signals"]
+        })
     return {
         "nodes": nodes,
         "edges": edges,
