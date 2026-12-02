@@ -82,6 +82,7 @@ class WorkbenchState:
                                 "value": value,
                                 "unit": sample.get("unit"),
                                 "quality": sample.get("quality", 0),
+                                "usable": sample.get("usable", True),
                             }
                             # Progress snapshots may repeat the last event/periodic
                             # sample across many macro steps. Keep one point per
