@@ -145,6 +145,9 @@ def audit_if_energy_transfer(pulses: list[dict], balances: dict | None = None) -
     rows = []
     missing = 0
     for pulse in pulses:
+        flags = pulse.get("quality_flags", {})
+        if flags and not bool(flags.get("fired", False)):
+            continue
         source = pulse.get("euv_source", {})
         collector = pulse.get("collector_if", {})
         values = {"E_IB": source.get("E_IB", collector.get("E_IB"))}
