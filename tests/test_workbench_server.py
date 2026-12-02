@@ -13,13 +13,13 @@ def test_signal_history_keeps_one_point_per_native_sample_timestamp(tmp_path):
     }
     messages = [
         {"type": "progress", "data": {"phase": "running", "signals": {
-            "PRESSURE_ZONES": {"value": 1.0, "time_ns": 100, "unit": "Pa", "quality": 0}
+            "PRESSURE_ZONES": {"value": 1.0, "time_ns": 100, "unit": "Pa", "quality": 0, "usable": True}
         }}},
         {"type": "progress", "data": {"phase": "running", "signals": {
-            "PRESSURE_ZONES": {"value": 1.25, "time_ns": 100, "unit": "Pa", "quality": 128}
+            "PRESSURE_ZONES": {"value": 1.25, "time_ns": 100, "unit": "Pa", "quality": 128, "usable": False}
         }}},
         {"type": "progress", "data": {"phase": "running", "signals": {
-            "PRESSURE_ZONES": {"value": 1.5, "time_ns": 200, "unit": "Pa", "quality": 0}
+            "PRESSURE_ZONES": {"value": 1.5, "time_ns": 200, "unit": "Pa", "quality": 0, "usable": True}
         }}},
     ]
     state.manager.poll = lambda requested_run_id: messages
@@ -31,3 +31,5 @@ def test_signal_history_keeps_one_point_per_native_sample_timestamp(tmp_path):
     assert [item["time_s"] for item in history] == [1e-7, 2e-7]
     assert [item["value"] for item in history] == [1.25, 1.5]
     assert history[0]["quality"] == 128
+    assert history[0]["usable"] is False
+    assert history[1]["usable"] is True
