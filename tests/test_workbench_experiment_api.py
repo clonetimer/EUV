@@ -1,4 +1,5 @@
 """Tests for asynchronous fault experiment API task lifecycle."""
+import json
 import time
 
 import pytest
@@ -57,7 +58,8 @@ def test_completed_experiment_task_is_restored_after_state_recreation(tmp_path, 
 def test_running_experiment_is_marked_interrupted_after_restart(tmp_path):
     state = WorkbenchState(output_root=str(tmp_path))
     task_id = "a" * 32
-    task = {"task_id": task_id, "scenario": "SCN-005", "mode": "single",
+    task = {"task_id": task_id, "scenario": "SCN-005", "mode": "multi_seed",
+            "seeds": [11, 22, 33], "execution_mode": "realtime",
             "status": "running", "result": None, "error": None}
     state.experiments[task_id] = task
     state._persist_experiment(task)
@@ -65,6 +67,9 @@ def test_running_experiment_is_marked_interrupted_after_restart(tmp_path):
     restarted = WorkbenchState(output_root=str(tmp_path))
     restored = restarted.get_fault_experiment(task_id)
     assert restored["status"] == "interrupted"
+    assert restored["seeds"] == [11, 22, 33]
+    assert restored["execution_mode"] == "realtime"
+    assert restored["mode"] == "multi_seed"
     assert "HDF5" in restored["error"]
 
 
@@ -86,6 +91,9 @@ def test_experiment_manifest_is_written_and_restored_with_result(tmp_path, monke
 
     manifest = tmp_path / "fault-experiments" / task_id / "task.json"
     assert manifest.is_file()
+    manifest_data = json.loads(manifest.read_text(encoding="utf-8"))
+    assert manifest_data["seeds"] == [77]
+    assert manifest_data["execution_mode"] == "fast"
     restored = WorkbenchState(output_root=str(tmp_path)).get_fault_experiment(task_id)
     assert restored["status"] == "completed"
     assert restored["result"]["seed"] == 77
