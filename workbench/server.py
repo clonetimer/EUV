@@ -19,7 +19,7 @@ from .catalog import (
     validate_parameter_overrides,
 )
 from .worker import LocalRunManager
-from .replay import list_history, read_replay, read_drop_chain, compare_drop_chain_archives, read_paired_signal_history
+from .replay import list_history, read_replay, read_drop_chain, compare_drop_chain_archives, read_paired_signal_history, summarize_multiseed_recovery
 from .fault_experiments import run_fault_comparison, run_fault_multiseed
 from .topology import get_system_topology, summarize_device_signals
 from ..scenarios import REGISTRY
@@ -305,6 +305,56 @@ class Handler(BaseHTTPRequestHandler):
             except FileNotFoundError:
                 self._send(404, {"error": "仿真归档不存在"})
             except (ValueError, OSError) as exc:
+                self._send(400, {"error": str(exc)})
+            return
+        if path.startswith("/api/experiments/") and "/recovery/" in path:
+            parts = path.strip("/").split("/")
+            try:
+                task_id, signal_name = parts[2], unquote(parts[4])
+                if not re.fullmatch(r"[0-9a-f]{32}", task_id):
+                    raise ValueError("invalid task_id")
+                root = (Path(self.state.output_root) / "fault-experiments" / task_id).resolve()
+                if root.parent != (Path(self.state.output_root) / "fault-experiments").resolve():
+                    raise ValueError("invalid task path")
+                manifest = json.loads((root / "task.json").read_text(encoding="utf-8"))
+                if manifest.get("status") != "completed":
+                    raise ValueError("experiment task is not completed")
+                scenario = REGISTRY.get(manifest.get("scenario"))
+                if scenario is None:
+                    raise ValueError("experiment scenario is not registered")
+                result = manifest.get("result") or {}
+                seeds = sorted(set(result.get("seeds") or ([result["seed"]] if result.get("seed") is not None else [])))
+                if not seeds:
+                    raise ValueError("experiment has no recorded seeds")
+                topology = get_system_topology()
+                signal_devices = {node["id"] for node in topology["nodes"] if signal_name in node["interface_signals"]}
+                matching_faults = [fault for fault in scenario.faults if fault.le_id in signal_devices]
+                if not matching_faults:
+                    raise ValueError("signal is not associated with a device fault in this experiment")
+                windows = [{"le_id": fault.le_id, "fault_code": fault.code, "start_s": fault.t_start, "end_s": fault.t_end} for fault in matching_faults]
+                seed_results = []
+                for seed in seeds:
+                    if manifest.get("mode") == "single":
+                        baseline_path = root / ("baseline_seed_" + str(seed) + ".h5")
+                        fault_path = root / ("fault_seed_" + str(seed) + ".h5")
+                    else:
+                        baseline_path = root / ("seed_" + str(seed)) / "baseline.h5"
+                        fault_path = root / ("seed_" + str(seed)) / "fault.h5"
+                    if not baseline_path.is_file() or not fault_path.is_file():
+                        seed_results.append({"seed": seed, "fault_windows": [], "status": "archive_missing"})
+                        continue
+                    paired = read_paired_signal_history(baseline_path, fault_path, signal_name, windows)
+                    seed_results.append({"seed": seed, "fault_windows": paired["fault_windows"], "status": "available"})
+                summary = summarize_multiseed_recovery(seed_results)
+                summary["scenario"] = manifest.get("scenario")
+                summary["signal"] = signal_name
+                summary["unit"] = SIGNAL_SPEC[signal_name].get("unit", "-")
+                self._send(200, summary)
+            except FileNotFoundError:
+                self._send(404, {"error": "experiment archive not found"})
+            except KeyError as exc:
+                self._send(404, {"error": str(exc)})
+            except (ValueError, OSError, IndexError) as exc:
                 self._send(400, {"error": str(exc)})
             return
         if path.startswith("/api/experiments/") and "/signals/" in path:
