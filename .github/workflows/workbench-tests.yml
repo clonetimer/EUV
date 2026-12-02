@@ -29,7 +29,7 @@ jobs:
       - name: Install simulation and test dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install numpy scipy h5py pyyaml pydantic matplotlib pytest
+          python -m pip install -r requirements-host-acceptance.txt
       - name: Run reproducible workbench validation
         run: python scripts/validate_workbench.py --output-dir artifacts/local-validation
       - name: Upload validation evidence
