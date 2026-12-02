@@ -385,7 +385,7 @@ def test_replay_displays_run_level_energy_and_mass_balance_audit():
     assert "renderReplayBalances" in html
     assert "能量分配" in html
     assert "锡质量收支" in html
-    assert "不等同于模型物理有效性" in html
+    assert "不等同于独立光学物理验证" in html
 
 def test_replay_exposes_le07_to_le08_per_drop_transfer_audit():
     page = Path(__file__).parents[1] / "workbench" / "static" / "index.html"
