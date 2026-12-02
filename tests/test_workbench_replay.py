@@ -246,7 +246,10 @@ def test_multiseed_recovery_summary_reports_deviation_distribution_without_verdi
     ]
     summary = summarize_multiseed_recovery(results)
     item = summary["summaries"][0]
-    assert item["seed_count"] == 2
+    assert item["seed_count"] == 3
+    assert item["available_seed_count"] == 2
+    assert len(item["seed_results"]) == 3
+    assert item["seed_results"][2]["status"] == "no_window"
     assert item["absolute_deviation"]["mean"] == pytest.approx(3.0)
     assert item["absolute_deviation"]["median"] == pytest.approx(3.0)
     assert item["absolute_deviation"]["min"] == pytest.approx(2.0)
