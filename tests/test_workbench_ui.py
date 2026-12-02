@@ -277,3 +277,14 @@ def test_experiment_results_offer_same_device_baseline_fault_signal_comparison()
     assert "故障工况" in html
     assert "不插值、不强行对齐" in html
     assert "loadSystemTopology();" in html
+
+
+
+def test_paired_signal_comparison_refreshes_when_seed_device_or_signal_changes():
+    page = Path(__file__).parents[1] / "workbench" / "static" / "index.html"
+    html = page.read_text(encoding="utf-8")
+    assert "seedSelect.onchange" in html
+    assert "deviceSelect.onchange" in html
+    assert "signalSelect.onchange" in html
+    assert "基线缺失" in html
+    assert "故障侧缺失" in html
