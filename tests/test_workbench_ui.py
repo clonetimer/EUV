@@ -367,3 +367,4 @@ def test_device_trends_filter_unusable_samples_and_use_native_time_axis():
     assert ".sort((a,b)=>a.time_s-b.time_s)" in html
     assert "质量不可用样本：" in html
     assert "旧版归档" in html
+    assert "if(p.usable===false){drawing=false;return}" in html
