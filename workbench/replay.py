@@ -358,8 +358,9 @@ def read_paired_signal_history(
     baseline_archive: str | Path,
     fault_archive: str | Path,
     signal_name: str,
+    fault_windows: list[dict] | None = None,
 ) -> dict:
-    """Read actual slow-signal histories from paired archives without interpolation."""
+    """Read actual slow-signal histories and summarize fault-relative windows."""
     if signal_name not in SIGNAL_SPEC:
         raise ValueError(f"unknown signal: {signal_name}")
 
@@ -395,6 +396,35 @@ def read_paired_signal_history(
             "last_time_s": samples[-1]["time_s"],
         }
 
+    def summarize_window(samples, start_s, end_s):
+        selected = [item for item in samples
+                    if (start_s is None or item["time_s"] >= start_s)
+                    and (end_s is None or item["time_s"] < end_s)]
+        summary = summarize(selected)
+        summary["window_start_s"] = start_s
+        summary["window_end_s"] = end_s
+        summary["status"] = "available" if selected else "no_samples"
+        return summary
+
+    window_results = []
+    for window in fault_windows or []:
+        start_s, end_s = float(window["start_s"]), float(window["end_s"])
+        window_results.append({
+            "le_id": window["le_id"],
+            "fault_code": window["fault_code"],
+            "start_s": start_s,
+            "end_s": end_s,
+            "baseline": {
+                "before": summarize_window(baseline, None, start_s),
+                "during": summarize_window(baseline, start_s, end_s),
+                "after": summarize_window(baseline, end_s, None),
+            },
+            "fault": {
+                "before": summarize_window(fault, None, start_s),
+                "during": summarize_window(fault, start_s, end_s),
+                "after": summarize_window(fault, end_s, None),
+            },
+        })
     return {
         "signal": signal_name,
         "unit": SIGNAL_SPEC[signal_name].get("unit", "-"),
@@ -402,6 +432,7 @@ def read_paired_signal_history(
         "fault": fault,
         "baseline_summary": summarize(baseline),
         "fault_summary": summarize(fault),
+        "fault_windows": window_results,
         "alignment": "native_sample_times_no_interpolation",
         "interpretation": "descriptive_time_series_comparison",
         "limitations": [
