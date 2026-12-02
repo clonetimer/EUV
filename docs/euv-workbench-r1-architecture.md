@@ -399,3 +399,13 @@ R1 不重写 14 个逻辑设备，不改变 EUV-SRC-SIM-ICD-001，不引入新�
 - 未为信号擅自设定恢复容差或持续时间判据；有数据时状态为 `not_classified_no_recovery_tolerance`，无可比数据为 `insufficient_data`，`recovery_time_s` 保持 null。
 - UI 在故障前/期间/后统计后展示故障后相对基线偏差及未分类原因。
 - 新增测试验证偏差计算与不输出无依据的恢复成功判定。
+
+## 多随机种子故障后偏差汇总（本轮）
+
+- Actions Run #609 通过：故障前/期间/后窗口统计、故障后绝对/相对偏差与 JavaScript 检查通过。
+- 新增 `summarize_multiseed_recovery`，按 LE ID + FaultSpec code 汇总不同 Seed 的故障后相对基线绝对/相对偏差分布（有效样本数、均值、中位数、最小/最大值、标准差）。
+- 新增任务级 API `/api/experiments/{task_id}/recovery/{signal}`，仅读取已完成任务登记的 Seed 和任务目录中的成对 HDF5；信号必须属于对应 FaultSpec 设备的原生 ICD 接口。
+- UI 增加“汇总多随机种子故障后偏差”操作，显示有效 Seed/总 Seed、绝对偏差和相对偏差摘要，并逐 Seed 报告缺失/不可用状态。
+- 汇总分母保留全部登记 Seed；缺失归档或无窗口数据不被删除，也不补零。
+- 未登记信号级恢复容差与持续时间判据，恢复分类数固定为 0，不计算恢复成功率或恢复时间；结果仅为描述性偏差分布。
+- 明确区分 ICD validity 有效域与故障恢复容差，前者不用于自动判定恢复成功。
