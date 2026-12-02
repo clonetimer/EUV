@@ -81,7 +81,8 @@ def test_experiment_manifest_is_written_and_restored_with_result(tmp_path, monke
     monkeypatch.setattr(server, "run_fault_comparison", fake_run)
     state = WorkbenchState(output_root=str(tmp_path))
     task_id = state.start_fault_experiment({
-        "scenario_name": "SCN-005", "mode": "single", "seed": 77
+        "scenario_name": "SCN-005", "mode": "single", "seed": 77,
+        "execution_mode": "realtime",
     })
     deadline = time.monotonic() + 3
     task = state.get_fault_experiment(task_id)
@@ -93,10 +94,12 @@ def test_experiment_manifest_is_written_and_restored_with_result(tmp_path, monke
     assert manifest.is_file()
     manifest_data = json.loads(manifest.read_text(encoding="utf-8"))
     assert manifest_data["seeds"] == [77]
-    assert manifest_data["execution_mode"] == "fast"
+    assert manifest_data["execution_mode"] == "realtime"
     restored = WorkbenchState(output_root=str(tmp_path)).get_fault_experiment(task_id)
     assert restored["status"] == "completed"
     assert restored["result"]["seed"] == 77
+    assert restored["seeds"] == [77]
+    assert restored["execution_mode"] == "realtime"
 
 
 def test_experiment_task_manifest_rejects_invalid_task_id(tmp_path):
