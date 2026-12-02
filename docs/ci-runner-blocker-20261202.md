@@ -61,3 +61,14 @@ This provides a reproducible local/approved-runner fallback. It does not itself 
 | #8 / 46900703611 | runner diagnostic matrix (Ubuntu 22.04/24.04) | both failed | both jobs have no step records; job log/step retrieval returns BlobNotFound |
 
 The workflow refactor and local fallback did not restore hosted execution. These new runs continue the same pre-step failure pattern. The local validation script has been committed but has not been executed in this session; its output is not yet evidence of a pass.
+
+## Environment-manifest improvement and latest verification
+
+`scripts/validate_workbench.py` now records OS/platform, machine architecture, working directory, Git commit, Python version, installed test dependency versions, Node.js version, and separate pytest/JavaScript exit codes in the JSON report. It also changes to the repository root before resolving relative output paths and running tests, so invocation from another directory is deterministic.
+
+| Run | Workflow | Result | Evidence |
+|---|---|---|---|
+| #826 / 46901505662 | Workbench validation via shared script | failure | job step payload unavailable; no evidence that script started |
+| #10 / 46901506329 | Ubuntu 22.04/24.04 runner matrix | Ubuntu 22.04 failed with no step records; Ubuntu 24.04 was still queued at the time of this check | no logs/step evidence available |
+
+The current local validation script remains unexecuted in this session. The environment-manifest enhancement improves reproducibility but does not substitute for an actual test report.
