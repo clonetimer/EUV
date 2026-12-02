@@ -76,12 +76,21 @@ class WorkbenchState:
                         value = sample.get("value")
                         if isinstance(value, (int, float)) and not isinstance(value, bool):
                             history = state["signal_history"].setdefault(name, [])
-                            history.append({
-                                "time_s": sample.get("time_ns", 0) / 1e9,
+                            sample_time_s = sample.get("time_ns", 0) / 1e9
+                            history_sample = {
+                                "time_s": sample_time_s,
                                 "value": value,
                                 "unit": sample.get("unit"),
                                 "quality": sample.get("quality", 0),
-                            })
+                            }
+                            # Progress snapshots may repeat the last event/periodic
+                            # sample across many macro steps. Keep one point per
+                            # native sample timestamp, updating it if a later
+                            # snapshot at that same timestamp has fresher metadata.
+                            if history and history[-1]["time_s"] == sample_time_s:
+                                history[-1] = history_sample
+                            else:
+                                history.append(history_sample)
                             state["signal_history"][name] = history[-600:]
                     state["alarms"].extend(data.get("new_alarms", []))
                     state["events"].extend(data.get("events", []))
