@@ -188,3 +188,15 @@ def test_device_detail_uses_complete_icd_signal_inventory():
     assert "deviceInterfaceSignals[d[0]]" in html
     assert "new Set" in html
     assert "loadSystemTopology()" in html
+
+
+
+def test_device_trends_support_multi_signal_overlay_and_alarm_time_markers():
+    page = Path(__file__).parents[1] / "workbench" / "static" / "index.html"
+    html = page.read_text(encoding="utf-8")
+    assert "多信号归一化叠加比较" in html
+    assert "selectedDeviceTrendSignals" in html
+    assert "drawDeviceMultiTrend" in html
+    assert "alarmMarkers" in html
+    assert 'a.le_id===d[0]' in html
+    assert "currentRunAlarms=s.alarms||[]" in html
