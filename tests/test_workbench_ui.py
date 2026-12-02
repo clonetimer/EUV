@@ -409,3 +409,12 @@ def test_topology_runtime_displays_unknown_quality_separately():
     assert "unknown_quality_signal_count" in html
     assert "质量未知" in html
     assert "telemetry_quality_unknown" in html
+
+def test_device_topology_card_and_health_export_show_port_connectivity_gaps():
+    page = Path(__file__).parents[1] / "workbench" / "static" / "index.html"
+    html = page.read_text(encoding="utf-8")
+    assert "unconnected_input_signals" in html
+    assert "unconsumed_output_signals" in html
+    assert "未连接输入" in html
+    assert "无下游输出" in html
+    assert "已连接输入/输出" in html
