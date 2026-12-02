@@ -93,3 +93,12 @@ These are the latest checks after adding scenario audit generation and making th
 - Scenario evidence: the CSV/JSON matrix now links each SCN-001..012 row to concrete pytest function references discovered from test ASTs. The report explicitly labels references as traceability only, not proof that the tests executed.
 - Fault statistics: previous increment retains unknown-quality and unusable counts separately; unknown-quality samples are not included in descriptive medians.
 - Current-head CI after these changes: Workbench Run #873 (`46907996551`) failed without step records; diagnostic Run #32 (`46907996537`) failed on both Ubuntu images without step records. Artifact lists are empty; no ZIP has been produced.
+
+## Latest current-head check after package-integrity and scenario traceability tests
+
+| Run | Workflow | Result | Artifacts |
+|---|---|---|---|
+| #879 / 46908180025 | Workbench host package + 18-module validation | failed; no step records | none |
+| #34 / 46908180051 | Ubuntu 22.04/24.04 runner diagnostic | both matrix jobs failed; no step records | none |
+
+The host-package integration test and scenario-to-pytest traceability changes are committed, but current hosted runners still do not expose step execution. No ZIP/SHA-256 artifact is available from these runs.
