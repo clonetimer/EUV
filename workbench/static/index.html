@@ -238,6 +238,6 @@ async function loadDropPropagation(seed,dropId){const root=$("dropPropagation");
 async function pollExperiment(){if(!experimentTask)return;try{const task=await api("/api/experiments/"+experimentTask);$("experimentStatus").textContent="状态："+task.status;if(task.status==="completed"||task.status==="failed"){clearInterval(experimentTimer);experimentTimer=null;$("startExperiment").disabled=false;renderExperimentResult(task)}}catch(e){$("experimentStatus").textContent=e.message;clearInterval(experimentTimer);experimentTimer=null;$("startExperiment").disabled=false}}
 $("startExperiment").onclick=async()=>{try{$("startExperiment").disabled=true;$("experimentResults").textContent="正在创建实验任务…";const mode=$("experimentMode").value;const seeds=$("experimentSeeds").value.split(",").map(x=>Number(x.trim())).filter(x=>Number.isInteger(x));const payload={scenario_name:$("experimentScenario").value,mode,execution_mode:$("experimentExecution").value};if(mode==="single")payload.seed=seeds[0]??undefined;else payload.seeds=seeds;const task=await api("/api/experiments",{method:"POST",body:JSON.stringify(payload)});experimentTask=task.task_id;$("experimentStatus").textContent="实验任务已启动："+experimentTask.slice(0,8);experimentTimer=setInterval(pollExperiment,1000);pollExperiment()}catch(e){$("experimentStatus").textContent=e.message;$("startExperiment").disabled=false}};
 
-setMode("fast");init();loadHistory();
+setMode("fast");init();loadHistory();loadSystemTopology();
 </script>
 </body></html>
