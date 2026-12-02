@@ -123,3 +123,11 @@ def test_topology_reports_unconnected_inputs_and_unconsumed_outputs_from_icd_lin
         assert set(node["unconnected_input_signals"]) == declared_inputs - connected_inputs
         assert set(node["unconsumed_output_signals"]) == declared_outputs - connected_outputs
         assert set(node["connected_signals"]) == connected_inputs | connected_outputs
+
+
+def test_connected_outputs_have_actual_downstream_edges():
+    topology = get_system_topology()
+    for node in topology["nodes"]:
+        expected = {signal for edge in topology["edges"]
+                    if edge["source"] == node["id"] for signal in edge["signals"]}
+        assert set(node["connected_output_signals"]) == expected
