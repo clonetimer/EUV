@@ -283,3 +283,12 @@ R1 不重写 14 个逻辑设备，不改变 EUV-SRC-SIM-ICD-001，不引入新�
 - 节点状态区分 alarm、fault_injection、telemetry_observed、telemetry_missing、running、completed、idle；全局任意信号存在不再被误当作所有设备均已观测。
 - 实时仿真刷新期间约每秒刷新拓扑状态；静态拓扑由缓存的 ICD 连接生成，API 每次返回独立副本，避免每秒重新构建仿真内核或运行态字段污染缓存。
 - 新增拓扑缓存隔离、设备信号来源和 UI 遥测覆盖契约测试。
+
+
+## 设备遥测明细与质量分级（本轮）
+
+- Actions Run #430 通过：Python 工作台测试及嵌入式 JavaScript 语法检查均通过。
+- 修正 Run #411 的过期 UI 契约断言，使其接受 `/api/topology?run_id=...`。
+- 系统拓扑节点现返回其关联 ICD 信号的实际样本明细，包括值、单位、时间、quality 与 usable；前端设备卡片直接展示这些样本。
+- 设备遥测状态进一步区分 telemetry_observed（至少一个可用样本）、telemetry_degraded（有样本但均不可用/质量受限）和 telemetry_missing（运行中没有关联样本）。
+- 状态统计仍仅基于当前进度快照，不等价于全时段覆盖率或传感器有效性证明。
