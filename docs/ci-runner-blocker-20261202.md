@@ -78,3 +78,7 @@ The current local validation script remains unexecuted in this session. The envi
 Current-head run #854 (`46905626800`) includes the new package-before-tests step and artifact upload, but the workbench job failed with no step records and no retrievable logs. The independent diagnostic run #23 (`46905627012`) also failed on both Ubuntu LTS jobs with no step records. The Actions artifact listing for both runs is empty.
 
 Consequently, the package build step was not evidenced as having started, and no downloadable ZIP/SHA-256 artifact was produced by CI. The package scripts and workflow wiring are committed, but delivery remains blocked until a runner reaches the packaging step and the resulting artifact is visible.
+| #856 / 46905928323 | Workbench package + validation workflow | failed; no job steps exposed; no artifacts |
+| #24 / 46905928271 | Ubuntu 22.04/24.04 diagnostic | both failed; no job steps exposed; no artifacts |
+
+These follow-up runs after the blocker-document update show the same pre-step failure pattern; the package artifact remains unavailable.
