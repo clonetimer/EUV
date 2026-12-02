@@ -402,3 +402,10 @@ def test_replay_shows_tin_fate_and_le14_dose_reconciliation():
     assert "已触发锡质量去向" in html
     assert "le14_dose_accumulation" in html
     assert "LE-14 累计剂量" in html
+
+def test_topology_runtime_displays_unknown_quality_separately():
+    page = Path(__file__).parents[1] / "workbench" / "static" / "index.html"
+    html = page.read_text(encoding="utf-8")
+    assert "unknown_quality_signal_count" in html
+    assert "质量未知" in html
+    assert "telemetry_quality_unknown" in html
