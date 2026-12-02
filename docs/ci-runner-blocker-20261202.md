@@ -72,3 +72,9 @@ The workflow refactor and local fallback did not restore hosted execution. These
 | #10 / 46901506329 | Ubuntu 22.04/24.04 runner matrix | Ubuntu 22.04 failed with no step records; Ubuntu 24.04 was still queued at the time of this check | no logs/step evidence available |
 
 The current local validation script remains unexecuted in this session. The environment-manifest enhancement improves reproducibility but does not substitute for an actual test report.
+
+## CI package build attempt for host acceptance
+
+Current-head run #854 (`46905626800`) includes the new package-before-tests step and artifact upload, but the workbench job failed with no step records and no retrievable logs. The independent diagnostic run #23 (`46905627012`) also failed on both Ubuntu LTS jobs with no step records. The Actions artifact listing for both runs is empty.
+
+Consequently, the package build step was not evidenced as having started, and no downloadable ZIP/SHA-256 artifact was produced by CI. The package scripts and workflow wiring are committed, but delivery remains blocked until a runner reaches the packaging step and the resulting artifact is visible.
