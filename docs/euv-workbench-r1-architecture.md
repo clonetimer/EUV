@@ -390,3 +390,12 @@ R1 不重写 14 个逻辑设备，不改变 EUV-SRC-SIM-ICD-001，不引入新�
 - API 校验请求 seed 必须属于已完成实验结果；信号必须关联该场景 FaultSpec 设备的原生 ICD 接口；窗口来自登记的 FaultSpec 起止时刻。
 - UI 显示每个 FaultSpec 的故障前/期间/后统计，明确标记样本不足，不插值、不补零。
 - 这些是两侧各自的分阶段描述统计，不是时间对齐的逐点配对推断；不能单独据此作因果或确认性结论。
+
+
+## 故障后恢复偏差评估（本轮）
+
+- Actions Run #595 通过：上一轮 FaultSpec 前/期间/后分段统计及 JavaScript 检查通过。
+- 每个 FaultSpec 窗口新增 recovery 摘要：基线故障后中位数、故障运行故障后中位数、绝对偏差、相对偏差。
+- 未为信号擅自设定恢复容差或持续时间判据；有数据时状态为 `not_classified_no_recovery_tolerance`，无可比数据为 `insufficient_data`，`recovery_time_s` 保持 null。
+- UI 在故障前/期间/后统计后展示故障后相对基线偏差及未分类原因。
+- 新增测试验证偏差计算与不输出无依据的恢复成功判定。
