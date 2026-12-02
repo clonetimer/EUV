@@ -193,6 +193,10 @@ def test_read_paired_signal_history_preserves_native_times_without_interpolation
     assert window["fault"]["during"]["mean"] == pytest.approx(10.0)
     assert window["fault"]["during"]["window_start_s"] == 1.0
     assert window["fault"]["during"]["window_end_s"] == 2.0
+    assert window["recovery"]["absolute_deviation"] == pytest.approx(1.0)
+    assert window["recovery"]["relative_deviation"] == pytest.approx(1.0 / 8.0)
+    assert window["recovery"]["status"] == "not_classified_no_recovery_tolerance"
+    assert window["recovery"]["recovery_time_s"] is None
 
 
 def test_read_paired_signal_history_returns_empty_for_missing_signal(tmp_path):
