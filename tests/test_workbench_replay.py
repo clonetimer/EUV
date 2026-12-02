@@ -150,7 +150,8 @@ def test_compare_drop_chain_archives_reports_first_observed_stage_difference(tmp
     assert result["first_observed_difference"]["stage"] == "预脉冲作用"
     stages = {item["section"]: item for item in result["stages"]}
     assert stages["pre_pulse"]["fields"][0]["delta"] == pytest.approx(-0.2)
-    assert stages["euv_source"]["fields"][0]["delta"] == pytest.approx(-0.015)
+    euv_fields = {field["field"]: field for field in stages["euv_source"]["fields"]}
+    assert euv_fields["ce"]["delta"] == pytest.approx(-0.015)
     assert result["interpretation"] == "descriptive_propagation_evidence"
     assert result["topology"]["semantics"] == "process_order_only_not_causality"
     assert result["topology"]["nodes"][2]["id"] == "LE-03"
