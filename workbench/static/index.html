@@ -232,11 +232,20 @@ function renderReplayBalances(balances={},checks={},crossChecks={}){
  const massRow=document.createElement("p");
  massRow.textContent=mass.dispensed_kg===undefined?"锡质量收支："+(labels[mass.status]||mass.status):"锡质量收支："+labels[mass.status]+"；发射 "+fmt(mass.dispensed_kg,8)+" kg = 已触发 "+fmt(mass.fired_kg,8)+" + 已丢弃 "+fmt(mass.dumped_kg,8)+"；残差 "+fmt(mass.closure_residual_kg,8)+" kg";
  root.appendChild(massRow);
+ const fate=checks.tin_fate_accounting||{};
+ const fateRow=document.createElement("p");
+ fateRow.textContent="已触发锡质量去向："+(labels[fate.status]||fate.status)+"；收集器 "+(fate.to_collector_kg===undefined?"—":fmt(fate.to_collector_kg,8))+" kg；IF "+(fate.to_if_kg===undefined?"—":fmt(fate.to_if_kg,8))+" kg；捕集 "+(fate.captured_kg===undefined?"—":fmt(fate.captured_kg,8))+" kg；其他 "+(fate.pumped_or_other_kg===undefined?"—":fmt(fate.pumped_or_other_kg,8))+" kg；残差 "+(fate.closure_residual_kg===undefined?"—":fmt(fate.closure_residual_kg,8)+" kg");
+ root.appendChild(fateRow);
  const transfer=crossChecks.le07_to_le08_optical_energy||{};
  const transferRow=document.createElement("p");
  const transferLabel={consistent_with_archived_transfer_equation:"归档传递方程一致",inconsistent:"存在不一致记录",not_assessable_no_complete_records:"缺少完整逐滴传递数据"};
  transferRow.textContent="LE-07 → LE-08 逐滴能量传递："+(transferLabel[transfer.status]||"未核查")+"；已核查 "+(transfer.checked_drop_count??0)+" 滴；缺失 "+(transfer.missing_transfer_data_count??0)+" 滴；不一致 "+(transfer.inconsistent_drop_count??0)+" 滴；最大绝对残差 "+(transfer.max_abs_residual_J===null||transfer.max_abs_residual_J===undefined?"—":fmt(transfer.max_abs_residual_J,8)+" J");
  root.appendChild(transferRow);
+ const dose=transfer.le14_dose_accumulation||{};
+ const doseRow=document.createElement("p");
+ const doseLabel={consistent_with_archived_drop_sum:"与逐滴 IF 能量合计一致",inconsistent_with_archived_drop_sum:"与逐滴 IF 能量合计不一致",not_assessable_missing_dose_or_complete_drop_records:"缺少剂量或完整逐滴记录"};
+ doseRow.textContent="LE-14 累计剂量："+(doseLabel[dose.status]||"未核查")+"；归档剂量 "+(dose.dose_delivered_J===undefined||dose.dose_delivered_J===null?"—":fmt(dose.dose_delivered_J,8)+" J")+"；逐滴 IF 能量合计 "+(dose.sum_archived_E_IF_J===undefined?"—":fmt(dose.sum_archived_E_IF_J,8)+" J")+"；残差 "+(dose.residual_J===undefined?"—":fmt(dose.residual_J,8)+" J");
+ root.appendChild(doseRow);
  const note=document.createElement("small");note.textContent="账本闭合只核查归档算术一致性；逐滴传递核查只验证已归档模型接口方程，不等同于独立光学物理验证或系统性能验收。";root.appendChild(note);
 }
 async function seekReplay(time){if(!replayRun)return;const d=await api("/api/history/"+replayRun+"/replay?time_s="+encodeURIComponent(time));renderReplayBalances(d.balances||{},d.balance_checks||{},d.cross_stage_checks||{});$("replaySlider").value=d.cursor_time_s;$("replayClock").textContent=d.cursor_time_s.toFixed(3)+" / "+d.end_time_s.toFixed(3)+" s";$("replayEvents").textContent=d.events.length;$("replayDrops").textContent=d.pulses.length;const dropSelect=$("replayDropSelect");const previousDrop=dropSelect.value;dropSelect.innerHTML="";d.pulses.forEach(p=>{const o=document.createElement("option");o.value=p.drop_id;o.textContent="DROP_ID "+p.drop_id;dropSelect.appendChild(o)});if(previousDrop&&d.pulses.some(p=>String(p.drop_id)===previousDrop))dropSelect.value=previousDrop;if(dropSelect.value)loadDropChain(replayRun,Number(dropSelect.value));else $("dropChainView").textContent="当前时间游标之前没有已归档液滴。";$("replayAlarms").textContent=d.alarms.length;$("replaySamples").textContent=Object.keys(d.signals).length;renderCharts(d.signal_history||{});updateStageEvents(d.events||[]);const signals=$("replaySignals");signals.innerHTML="";Object.entries(d.signals).forEach(([name,s])=>{const el=document.createElement("div");el.className="signal";el.innerHTML="<b>"+name+"</b><strong>"+fmt(s.value)+"</strong><small>"+(s.unit||"")+" · "+s.time_s.toFixed(3)+" s</small>";signals.appendChild(el)});const timeline=$("replayTimeline");timeline.innerHTML="";d.events.slice(-40).reverse().forEach(e=>{const row=document.createElement("div");row.className="alarm";row.textContent=e.time_s.toFixed(6)+" s · "+e.kind+" · DROP_ID "+e.drop_id;timeline.appendChild(row)});updateStageEvents(d.events);return d}
