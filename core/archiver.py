@@ -79,14 +79,24 @@ class Archiver:
                                 for e in self.events], dtype=ev_dtype)
                 tg.create_dataset("events", data=arr)
 
-            # tracked slow signals grouped by producer device when known
+            # Keep all three per-signal arrays aligned to /time/slow.
+            # Create parent groups explicitly so HDF5 layout is deterministic.
+            slow_group = f.require_group("devices/slow")
+            quality_group = f.require_group("devices/slow_quality")
+            usable_group = f.require_group("devices/slow_usable")
+            expected_count = len(self.slow_t)
             for name, values in self.slow_series.items():
-                grp_name = f"devices/slow/{name}"
-                f.create_dataset(grp_name, data=np.asarray(values, dtype=np.float64))
-                f.create_dataset(f"devices/slow_quality/{name}",
-                                 data=np.asarray(self.slow_quality[name], dtype=np.uint16))
-                f.create_dataset(f"devices/slow_usable/{name}",
-                                 data=np.asarray(self.slow_usable[name], dtype=np.bool_))
+                quality = self.slow_quality[name]
+                usable = self.slow_usable[name]
+                if not (len(values) == len(quality) == len(usable) == expected_count):
+                    raise ValueError(
+                        f"slow signal archive length mismatch for {name}: "
+                        f"values={len(values)}, quality={len(quality)}, "
+                        f"usable={len(usable)}, time={expected_count}"
+                    )
+                slow_group.create_dataset(name, data=np.asarray(values, dtype=np.float64))
+                quality_group.create_dataset(name, data=np.asarray(quality, dtype=np.uint16))
+                usable_group.create_dataset(name, data=np.asarray(usable, dtype=np.bool_))
 
             pg = f.create_group("pulses")
             for drop_id in sorted(self.pulses):
