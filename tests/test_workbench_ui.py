@@ -359,3 +359,11 @@ def test_scenario_cards_surface_explicit_physics_review_required_flag():
     html = page.read_text(encoding="utf-8")
     assert "check.review_required" in html
     assert "需先审查故障物理语义" in html
+
+def test_device_trends_filter_unusable_samples_and_use_native_time_axis():
+    page = Path(__file__).parents[1] / "workbench" / "static" / "index.html"
+    html = page.read_text(encoding="utf-8")
+    assert "x.usable!==false" in html
+    assert ".sort((a,b)=>a.time_s-b.time_s)" in html
+    assert "质量不可用样本：" in html
+    assert "旧版归档" in html
