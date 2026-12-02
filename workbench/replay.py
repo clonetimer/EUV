@@ -115,6 +115,27 @@ def audit_archived_balances(balances: dict) -> dict:
     else:
         result["tin_mass_accounting"] = {"status": "not_assessable_missing_components",
                                          "missing_components": sorted(set(mass_keys) - set(mass))}
+    flow_keys = ("tin_fired_kg", "tin_to_collector_kg", "tin_to_if_kg",
+                 "tin_captured_kg", "tin_pumped_or_other_kg")
+    if set(flow_keys).issubset(mass):
+        fired, to_collector, to_if, captured, other = [float(mass[k]) for k in flow_keys]
+        residual = fired - to_collector - to_if - captured - other
+        tolerance = max(1e-15, abs(fired) * 1e-10)
+        nonnegative = all(v >= -tolerance for v in
+                          (fired, to_collector, to_if, captured, other))
+        result["tin_fate_accounting"] = {
+            "status": "within_roundoff_tolerance" if abs(residual) <= tolerance and nonnegative else "outside_roundoff_tolerance",
+            "fired_kg": fired, "to_collector_kg": to_collector,
+            "to_if_kg": to_if, "captured_kg": captured,
+            "pumped_or_other_kg": other, "closure_residual_kg": residual,
+            "tolerance_kg": tolerance, "nonnegative_components": nonnegative,
+            "basis": "fired = to_collector + to_if + captured + pumped_or_other",
+        }
+    else:
+        result["tin_fate_accounting"] = {
+            "status": "not_assessable_missing_components",
+            "missing_components": sorted(set(flow_keys) - set(mass)),
+        }
     return result
 
 
