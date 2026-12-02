@@ -86,3 +86,17 @@ def test_each_topology_node_exposes_its_complete_interface_signal_list():
     topology = get_system_topology()
     assert all(isinstance(node["interface_signals"], list) for node in topology["nodes"])
     assert all(node["interface_signals"] == sorted(set(node["interface_signals"])) for node in topology["nodes"])
+
+def test_device_telemetry_summary_does_not_treat_missing_quality_as_usable():
+    from euv_sim.workbench.topology import summarize_device_signals
+
+    current = {
+        "SIG_OK": {"value": 1.0, "usable": True},
+        "SIG_BAD": {"value": 2.0, "usable": False},
+        "SIG_UNKNOWN": {"value": 3.0},
+    }
+    result = summarize_device_signals(["SIG_OK", "SIG_BAD", "SIG_UNKNOWN"], current)
+    assert result["observed_signal_count"] == 3
+    assert result["usable_signal_count"] == 1
+    assert result["degraded_signal_count"] == 1
+    assert result["unknown_quality_signal_count"] == 1
