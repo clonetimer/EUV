@@ -241,3 +241,23 @@ def test_alarm_fault_shortcut_preconfigures_only_same_device_evidence_signals():
     assert "scenario.effect_checks" in html
     assert "check?.signals||[]" in html
     assert "未选择无关场景" in html
+
+
+
+def test_selected_alarm_timestamp_is_highlighted_on_single_and_overlay_trends():
+    page = Path(__file__).parents[1] / "workbench" / "static" / "index.html"
+    html = page.read_text(encoding="utf-8")
+    assert "selectedAlarmTime" in html
+    assert "Math.abs(marker.time_s-selectedAlarmTime)" in html
+    assert "Math.abs(a.time_s-selectedAlarmTime)" in html
+    assert 'inspect.textContent="定位报警时刻与设备趋势"' in html
+
+
+def test_system_topology_exports_device_health_and_alarm_snapshot_report():
+    page = Path(__file__).parents[1] / "workbench" / "static" / "index.html"
+    html = page.read_text(encoding="utf-8")
+    assert "导出设备健康摘要 Markdown" in html
+    assert "EUV 设备健康与遥测摘要" in html
+    assert "当前运行报警" in html
+    assert "不代表长期健康诊断或真实设备状态" in html
+    assert "degraded_signal_count" in html
