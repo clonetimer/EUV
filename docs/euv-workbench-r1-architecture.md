@@ -302,3 +302,14 @@ R1 不重写 14 个逻辑设备，不改变 EUV-SRC-SIM-ICD-001，不引入新�
 - 设备详情为每个已有历史样本的信号绘制趋势；没有历史样本时明确显示暂无曲线，不以单点值伪造趋势。
 - 修正可用样本统计：依据 Sample.usable 语义统计，而非要求 quality 必须为 0；DEGRADED/TRIPPED 等仍按原生 Quality.usable 定义处理。
 - 新增 summarize_device_signals 共享函数及测试，确保仅统计设备 ICD 接口信号，区分观测数量、可用数量和质量受限数量。
+
+
+## 设备详情趋势窗口与完整 ICD 信号清单（本轮）
+
+- Run #441 通过：上一轮设备级遥测覆盖版本的 Python 测试与 JavaScript 检查通过。
+- Run #458 的唯一失败为 UI 契约测试使用 `meta.description` 字面量，而实现使用 `meta?.description` 可选链；已修正测试断言。
+- 设备详情趋势增加最近 10 s、30 s、60 s 和全部历史窗口选择，只筛选真实 `signal_history` 样本；空数据明确提示，不使用单点伪造趋势。
+- 原先设备详情只展示手工 signalMap 子集；现由原生 ICD 拓扑节点的 `interface_signals` 提供完整设备关联信号清单，并与手工重点信号去重合并。
+- 初始化时加载静态 ICD 拓扑，确保未启动仿真前也能查看每台设备完整接口信号定义。
+- `Sample.usable` 统计遵循原生 Quality.usable 语义；DEGRADED/TRIPPED 并不一律视为不可用。
+- 新增完整 ICD 信号清单、趋势窗口和质量状态契约测试。
