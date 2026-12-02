@@ -38,10 +38,28 @@ TESTS = [
     "tests/test_host_acceptance_package.py",
 ]
 
+_SPAWN_IMPORT_ROOT: Path | None = None
+
 def load_repository_package(root: Path) -> None:
+    """Load EUV locally and expose an importable alias to multiprocessing spawn."""
+    global _SPAWN_IMPORT_ROOT
+    shim_root = Path(tempfile.mkdtemp(prefix="euv-spawn-import-"))
+    shim_package = shim_root / "euv_sim"
+    shim_package.mkdir()
+    source_init = root / "__init__.py"
+    shim_code = (
+        "from pathlib import Path as _Path\n"
+        f"__path__ = [{str(root)!r}]\n"
+        f"exec(compile(_Path({str(source_init)!r}).read_text(encoding='utf-8'), "
+        f"{str(source_init)!r}, 'exec'), globals())\n"
+    )
+    (shim_package / "__init__.py").write_text(shim_code, encoding="utf-8")
+    _SPAWN_IMPORT_ROOT = shim_root
+    sys.path.insert(0, str(shim_root))
+    existing = os.environ.get("PYTHONPATH", "")
+    os.environ["PYTHONPATH"] = str(shim_root) + (os.pathsep + existing if existing else "")
     spec = importlib.util.spec_from_file_location(
-        "euv_sim", root / "__init__.py",
-        submodule_search_locations=[str(root)],
+        "euv_sim", source_init, submodule_search_locations=[str(root)]
     )
     if spec is None or spec.loader is None:
         raise RuntimeError(f"cannot load repository package from {root}")
