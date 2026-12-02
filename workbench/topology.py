@@ -77,7 +77,7 @@ def _cached_system_topology() -> dict:
     for node in nodes:
         le_id = node["id"]
         connected_outputs = {
-            link.signal for link in bundle.links if link.producer == le_id
+            link.signal for link in bundle.links if link.producer == le_id and link.consumers
         }
         connected_inputs = {
             link.signal for link in bundle.links if le_id in link.consumers
