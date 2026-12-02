@@ -275,5 +275,5 @@ def test_experiment_results_offer_same_device_baseline_fault_signal_comparison()
     assert "loadPairedSignalComparison" in html
     assert "正常基线" in html
     assert "故障工况" in html
-    assert "native_sample_times_no_interpolation" in html
+    assert "不插值、不强行对齐" in html
     assert "loadSystemTopology();" in html
