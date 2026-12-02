@@ -21,7 +21,7 @@ from .catalog import (
 from .worker import LocalRunManager
 from .replay import list_history, read_replay, read_drop_chain, compare_drop_chain_archives
 from .fault_experiments import run_fault_comparison, run_fault_multiseed
-from .topology import get_system_topology
+from .topology import get_system_topology, summarize_device_signals
 from ..scenarios import REGISTRY
 import uuid
 import tempfile
@@ -251,14 +251,9 @@ class Handler(BaseHTTPRequestHandler):
                             if edge["source"] == le_id or edge["target"] == le_id
                             for signal in edge["signals"]
                         })
-                        observed = {
-                            name: current_signals[name]
-                            for name in interface_signals if name in current_signals
-                        }
-                        usable_count = sum(
-                            1 for sample in observed.values()
-                            if sample.get("usable", True)
-                        )
+                        telemetry = summarize_device_signals(interface_signals, current_signals)
+                        observed = telemetry["observed_signals"]
+                        usable_count = telemetry["usable_signal_count"]
                         running = run_state.get("status") in ("running", "started", "starting")
                         state = (
                             "alarm" if le_id in alarm_devices else
@@ -277,8 +272,9 @@ class Handler(BaseHTTPRequestHandler):
                             "fault_injection_active": le_id in active_faults,
                             "alarm_active": le_id in alarm_devices,
                             "interface_signal_count": len(interface_signals),
-                            "observed_signal_count": len(observed),
+                            "observed_signal_count": telemetry["observed_signal_count"],
                             "usable_signal_count": usable_count,
+                            "degraded_signal_count": telemetry["degraded_signal_count"],
                             "observed_signals": observed,
                             "state": state,
                         }
