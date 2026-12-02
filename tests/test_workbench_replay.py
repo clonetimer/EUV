@@ -58,8 +58,8 @@ def _write_archive(root, run_id):
         f.create_dataset("alarms", data=np.asarray([
             (1.25, b"LE-10", 2, b"VAC-WARN", 7)
         ], dtype=alarms_dtype))
-        f.create_dataset("energy_balance", data=np.asarray([1.0, 0.9]))
-        f["energy_balance"].attrs["names"] = ["input", "output"]
+        f.create_dataset("energy_balance", data=np.asarray([1.0, 0.9, 0.01]))
+        f["energy_balance"].attrs["names"] = ["input", "output", "if_dose_delivered_J"]
     return path
 
 
@@ -89,9 +89,10 @@ def test_history_lists_archives_and_replay_seeks_by_simulation_time(tmp_path):
     ]
     assert len(frame["pulses"]) == 1
     assert len(frame["alarms"]) == 0
-    assert frame["balances"]["energy_balance"] == {"input": 1.0, "output": 0.9}
+    assert frame["balances"]["energy_balance"] == {"input": 1.0, "output": 0.9, "if_dose_delivered_J": 0.01}
     assert frame["cross_stage_checks"]["le07_to_le08_optical_energy"]["status"] == "consistent_with_archived_transfer_equation"
     assert frame["cross_stage_checks"]["le07_to_le08_optical_energy"]["checked_drop_count"] == 1
+    assert frame["cross_stage_checks"]["le07_to_le08_optical_energy"]["le14_dose_accumulation"]["status"] == "consistent_with_archived_drop_sum"
     assert frame["balance_checks"]["energy_partition"]["status"] == "not_assessable_missing_components"
     assert frame["balance_checks"]["tin_mass_accounting"]["status"] == "not_assessable_missing_components"
 
