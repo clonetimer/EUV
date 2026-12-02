@@ -92,12 +92,16 @@ def summarize_device_signals(interface_signals: list[str], current_signals: dict
         name: current_signals[name]
         for name in interface_signals if name in current_signals
     }
-    usable_count = sum(
-        1 for sample in observed.values() if sample.get("usable", True)
+    usable_count = sum(1 for sample in observed.values() if sample.get("usable") is True)
+    degraded_count = sum(1 for sample in observed.values() if sample.get("usable") is False)
+    unknown_quality_count = sum(
+        1 for sample in observed.values()
+        if sample.get("usable") is None
     )
     return {
         "observed_signals": observed,
         "observed_signal_count": len(observed),
         "usable_signal_count": usable_count,
-        "degraded_signal_count": len(observed) - usable_count,
+        "degraded_signal_count": degraded_count,
+        "unknown_quality_signal_count": unknown_quality_count,
     }
