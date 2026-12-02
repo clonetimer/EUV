@@ -118,8 +118,8 @@ def audit_archived_balances(balances: dict) -> dict:
     return result
 
 
-def audit_if_energy_transfer(pulses: list[dict]) -> dict:
-    """Check archived per-drop LE-07 to LE-08 transfer arithmetic only."""
+def audit_if_energy_transfer(pulses: list[dict], balances: dict | None = None) -> dict:
+    """Check archived per-drop LE-07/08 transfer and LE-14 cumulative dose arithmetic."""
     required = ("E_IB", "E_IF", "collect_frac", "R", "T_geom", "T_spectral", "T_gas")
     rows = []
     missing = 0
@@ -152,7 +152,7 @@ def audit_if_energy_transfer(pulses: list[dict]) -> dict:
         })
     checked = len(rows)
     failed = sum(row["status"] != "consistent_with_archived_transfer_equation" for row in rows)
-    return {
+    result = {
         "status": ("not_assessable_no_complete_records" if checked == 0 else
                    "inconsistent" if failed else "consistent_with_archived_transfer_equation"),
         "checked_drop_count": checked,
@@ -163,6 +163,28 @@ def audit_if_energy_transfer(pulses: list[dict]) -> dict:
         "basis": "E_IF = E_IB * collect_frac * R * T_geom * T_spectral * T_gas",
         "interpretation": "archive/model-interface arithmetic consistency only; not independent optical-physics validation",
     }
+    dose = (balances or {}).get("energy_balance", {}).get("if_dose_delivered_J")
+    complete_if = [row["E_IF_archived_J"] for row in rows]
+    if dose is not None and checked and missing == 0:
+        reconstructed_dose = sum(complete_if)
+        dose_residual = float(dose) - reconstructed_dose
+        dose_tolerance = max(1e-12, abs(float(dose)) * 1e-10)
+        result["le14_dose_accumulation"] = {
+            "status": "consistent_with_archived_drop_sum" if abs(dose_residual) <= dose_tolerance else "inconsistent_with_archived_drop_sum",
+            "dose_delivered_J": float(dose),
+            "sum_archived_E_IF_J": reconstructed_dose,
+            "residual_J": dose_residual,
+            "tolerance_J": dose_tolerance,
+            "basis": "LE-14 dose accumulator equals sum of LE-08 per-drop E_IF",
+        }
+    else:
+        result["le14_dose_accumulation"] = {
+            "status": "not_assessable_missing_dose_or_complete_drop_records",
+            "dose_delivered_J": float(dose) if dose is not None else None,
+            "complete_drop_count": checked,
+            "missing_transfer_data_count": missing,
+        }
+    return result
 
 
 def read_replay(root: str | Path, run_id: str, time_s: float | None = None) -> dict:
@@ -221,6 +243,7 @@ def read_replay(root: str | Path, run_id: str, time_s: float | None = None) -> d
                         "kind": _decode(row["kind"]),
                     })
         pulses = []
+        all_pulses = []
         if "pulses" in f:
             for drop_id in f["pulses"]:
                 g = f["pulses"][drop_id]
@@ -230,6 +253,7 @@ def read_replay(root: str | Path, run_id: str, time_s: float | None = None) -> d
                     for key, ds in g[section].items():
                         value = _decode(np.asarray(ds))
                         record[section][key] = value
+                all_pulses.append(record)
                 if record.get("droplet_state", {}).get("t_spawn", 0) <= cursor:
                     pulses.append(record)
         alarms = []
@@ -253,7 +277,7 @@ def read_replay(root: str | Path, run_id: str, time_s: float | None = None) -> d
                 balances[name] = dict(zip(names, values))
         balance_checks = audit_archived_balances(balances)
         cross_stage_checks = {
-            "le07_to_le08_optical_energy": audit_if_energy_transfer(pulses)
+            "le07_to_le08_optical_energy": audit_if_energy_transfer(all_pulses, balances)
         }
         return {
             "run_id": run_id,
