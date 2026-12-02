@@ -40,28 +40,28 @@ def _collecting_callback(rows: list[dict]):
                 "signal": name,
                 "time_s": time_ns / 1e9,
                 "value": value,
-                "quality": int(sample.get("quality", 0)),
-                "usable": bool(sample.get("usable", True)),
+                "quality": int(sample["quality"]) if sample.get("quality") is not None else None,
+                "usable": sample.get("usable") if isinstance(sample.get("usable"), bool) else None,
             })
     return observe
 
 
 def _window_stats(rows: list[dict], signal: str, start: float, end: float) -> dict:
-    selected = [
-        row for row in rows
-        if row["signal"] == signal and start <= row["time_s"] < end
-        and row["usable"]
-    ]
+    raw = [row for row in rows
+           if row["signal"] == signal and start <= row["time_s"] < end]
+    selected = [row for row in raw if row.get("usable") is True]
     values = [row["value"] for row in selected]
     return {
         "count": len(values),
+        "raw_count": len(raw),
+        "unknown_quality_count": sum(row.get("usable") is None for row in raw),
+        "excluded_unusable_count": sum(row.get("usable") is False for row in raw),
         "median": statistics.median(values) if values else None,
         "mean": statistics.fmean(values) if values else None,
         "min": min(values) if values else None,
         "max": max(values) if values else None,
         "stdev": statistics.stdev(values) if len(values) > 1 else None,
     }
-
 
 
 _DROP_FIELDS = {
