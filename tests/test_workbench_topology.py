@@ -48,3 +48,35 @@ def test_system_topology_keeps_per_device_signal_provenance():
             for signal in edge["signals"]
         })
         assert isinstance(signals, list)
+
+
+
+def test_device_telemetry_summary_uses_native_usable_semantics():
+    from euv_sim.workbench.topology import summarize_device_signals
+
+    current = {
+        "SIG_OK": {"value": 1.0, "quality": 0, "usable": True},
+        "SIG_DEGRADED": {"value": 2.0, "quality": 128, "usable": True},
+        "SIG_INVALID": {"value": 3.0, "quality": 2, "usable": False},
+        "UNRELATED": {"value": 99.0, "quality": 0, "usable": True},
+    }
+    result = summarize_device_signals(
+        ["SIG_OK", "SIG_DEGRADED", "SIG_INVALID"], current
+    )
+    assert set(result["observed_signals"]) == {
+        "SIG_OK", "SIG_DEGRADED", "SIG_INVALID"
+    }
+    assert result["observed_signal_count"] == 3
+    assert result["usable_signal_count"] == 2
+    assert result["degraded_signal_count"] == 1
+
+
+def test_device_telemetry_summary_reports_missing_interface_samples():
+    from euv_sim.workbench.topology import summarize_device_signals
+
+    result = summarize_device_signals(
+        ["SIG_A", "SIG_B"], {"SIG_A": {"value": 1, "usable": True}}
+    )
+    assert result["observed_signal_count"] == 1
+    assert result["usable_signal_count"] == 1
+    assert result["degraded_signal_count"] == 0
