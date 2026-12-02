@@ -26,12 +26,16 @@ class Archiver:
         self.run_metadata = run_metadata or {}
         self.slow_t: List[float] = []
         self.slow_series: Dict[str, List[float]] = {}   # signal -> values
+        self.slow_quality: Dict[str, List[int]] = {}   # native quality bitmask
+        self.slow_usable: Dict[str, List[bool]] = {}   # native Sample.usable
         self.events: List[Dict[str, Any]] = []
         self.pulses: Dict[int, Dict[str, Dict[str, Any]]] = {}
 
     # -- slow channels ------------------------------------------------------
     def track_signal(self, name: str) -> None:
         self.slow_series.setdefault(name, [])
+        self.slow_quality.setdefault(name, [])
+        self.slow_usable.setdefault(name, [])
 
     def record_slow(self, t: float, bus) -> None:
         self.slow_t.append(t)
@@ -42,6 +46,8 @@ class Archiver:
                 self.slow_series[name].append(float(v))
             except (TypeError, ValueError):
                 self.slow_series[name].append(np.nan)
+            self.slow_quality[name].append(int(s.quality) if s is not None else 0)
+            self.slow_usable[name].append(bool(s.usable) if s is not None else False)
 
     # -- event channel ------------------------------------------------------
     def record_event(self, t_s: float, seq: int, kind: str,
@@ -77,6 +83,10 @@ class Archiver:
             for name, values in self.slow_series.items():
                 grp_name = f"devices/slow/{name}"
                 f.create_dataset(grp_name, data=np.asarray(values, dtype=np.float64))
+                f.create_dataset(f"devices/slow_quality/{name}",
+                                 data=np.asarray(self.slow_quality[name], dtype=np.uint16))
+                f.create_dataset(f"devices/slow_usable/{name}",
+                                 data=np.asarray(self.slow_usable[name], dtype=np.bool_))
 
             pg = f.create_group("pulses")
             for drop_id in sorted(self.pulses):
