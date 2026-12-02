@@ -83,6 +83,8 @@ def test_history_lists_archives_and_replay_seeks_by_simulation_time(tmp_path):
     assert len(frame["pulses"]) == 1
     assert len(frame["alarms"]) == 0
     assert frame["balances"]["energy_balance"] == {"input": 1.0, "output": 0.9}
+    assert frame["balance_checks"]["energy_partition"]["status"] == "not_assessable_missing_components"
+    assert frame["balance_checks"]["tin_mass_accounting"]["status"] == "not_assessable_missing_components"
 
 
 def test_replay_clamps_cursor_and_rejects_path_traversal(tmp_path):
