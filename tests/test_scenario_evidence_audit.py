@@ -1,5 +1,9 @@
 """Regression tests for the static 12-scenario evidence coverage matrix."""
-from scripts.audit_scenario_evidence import build_matrix
+from pathlib import Path
+from runpy import run_path
+
+ROOT = Path(__file__).resolve().parents[1]
+build_matrix = run_path(str(ROOT / "scripts" / "audit_scenario_evidence.py"))["build_matrix"]
 
 def test_all_twelve_scenarios_have_traceable_registration_and_fault_mapping():
     rows = build_matrix()
