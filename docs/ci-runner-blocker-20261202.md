@@ -82,3 +82,7 @@ Consequently, the package build step was not evidenced as having started, and no
 | #24 / 46905928271 | Ubuntu 22.04/24.04 diagnostic | both failed; no job steps exposed; no artifacts |
 
 These follow-up runs after the blocker-document update show the same pre-step failure pattern; the package artifact remains unavailable.
+| #861 / 46906143496 | Workbench host-package build + validation | failed with no step records; no artifacts |
+| #26 / 46906143338 | Ubuntu 22.04/24.04 runner diagnostic | both failed with no step records; no artifacts |
+
+These are the latest checks after adding scenario audit generation and making the Windows/Linux launchers tolerate a missing Node.js installation long enough for the validator to record it. The hosted runner still does not expose any executed steps.
