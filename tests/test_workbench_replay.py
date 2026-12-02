@@ -295,5 +295,27 @@ def test_paired_signal_statistics_exclude_archived_unusable_samples(tmp_path):
     assert result["baseline_summary"]["raw_count"] == 3
     assert result["baseline_summary"]["count"] == 2
     assert result["baseline_summary"]["excluded_unusable_count"] == 1
+    assert result["baseline_summary"]["verified_usable_count"] == 2
+    assert result["baseline_summary"]["unknown_quality_count"] == 0
+    assert result["baseline_summary"]["quality_completeness"] == "complete"
     assert result["baseline_summary"]["mean"] == pytest.approx(9.5)
     assert result["fault_summary"]["count"] == 2
+
+def test_paired_signal_summary_labels_legacy_quality_as_unknown(tmp_path):
+    baseline_root = tmp_path / "baseline_legacy_quality"
+    fault_root = tmp_path / "fault_legacy_quality"
+    baseline_root.mkdir()
+    fault_root.mkdir()
+    baseline_path = _write_archive(baseline_root, "r" * 32)
+    fault_path = _write_archive(fault_root, "s" * 32)
+    for path in (baseline_path, fault_path):
+        with h5py.File(path, "a") as f:
+            del f["devices/slow_quality/PRESSURE_ZONES"]
+            del f["devices/slow_usable/PRESSURE_ZONES"]
+    result = read_paired_signal_history(baseline_path, fault_path, "PRESSURE_ZONES")
+    summary = result["baseline_summary"]
+    assert summary["count"] == 3
+    assert summary["verified_usable_count"] == 0
+    assert summary["unknown_quality_count"] == 3
+    assert summary["excluded_unusable_count"] == 0
+    assert summary["quality_completeness"] == "unknown"
