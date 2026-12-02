@@ -110,3 +110,16 @@ def test_topology_exposes_all_declared_ports_separately_from_connected_edges():
         assert set(node["connected_signals"]).issubset(declared)
         assert node["interface_signals"] == sorted(declared)
         assert node["connected_signals"] == sorted(set(node["connected_signals"]))
+
+def test_topology_reports_unconnected_inputs_and_unconsumed_outputs_from_icd_links():
+    topology = get_system_topology()
+    for node in topology["nodes"]:
+        declared_inputs = set(node["consumer_signals"])
+        declared_outputs = set(node["producer_signals"])
+        connected_inputs = set(node["connected_input_signals"])
+        connected_outputs = set(node["connected_output_signals"])
+        assert connected_inputs.issubset(declared_inputs)
+        assert connected_outputs.issubset(declared_outputs)
+        assert set(node["unconnected_input_signals"]) == declared_inputs - connected_inputs
+        assert set(node["unconsumed_output_signals"]) == declared_outputs - connected_outputs
+        assert set(node["connected_signals"]) == connected_inputs | connected_outputs
