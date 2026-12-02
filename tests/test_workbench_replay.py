@@ -193,3 +193,9 @@ def test_read_paired_signal_history_returns_empty_for_missing_signal(tmp_path):
     )
     assert result["baseline"]
     assert result["fault"] == []
+
+
+
+def test_read_paired_signal_history_rejects_unknown_signal(tmp_path):
+    with pytest.raises(ValueError, match="unknown signal"):
+        read_paired_signal_history(tmp_path / "baseline.h5", tmp_path / "fault.h5", "../outside")
