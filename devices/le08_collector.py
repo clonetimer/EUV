@@ -83,5 +83,13 @@ class CollectorIF(DeviceModel):
         self.emit(self._p["IF_E_INBAND"], E_IF, quality, drop_id, t=t)
         self.emit(self._p["IF_POS"], if_pos, quality, drop_id, t=t)
 
-        payload["if"] = {"E_IF": E_IF, "R": R, "collect_frac": collect_frac,
-                         "T_gas": T_gas, "pos": if_pos}
+        payload["if"] = {
+            "E_IF": E_IF,
+            "E_IB": E_IB,
+            "R": R,
+            "collect_frac": collect_frac,
+            "T_geom": p["T_geom"],
+            "T_spectral": p["T_spectral"],
+            "T_gas": T_gas,
+            "pos": if_pos,
+        }
