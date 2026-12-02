@@ -102,3 +102,25 @@ These are the latest checks after adding scenario audit generation and making th
 | #34 / 46908180051 | Ubuntu 22.04/24.04 runner diagnostic | both matrix jobs failed; no step records | none |
 
 The host-package integration test and scenario-to-pytest traceability changes are committed, but current hosted runners still do not expose step execution. No ZIP/SHA-256 artifact is available from these runs.
+
+## Runner recovery and first successful host acceptance build
+
+On 2026-12-02 the hosted runners recovered. The independent Ubuntu 22.04/24.04 smoke matrix Run #38 (`46912527269`) passed both jobs.
+
+Workbench Run #887 (`46912527242`) completed successfully on exact PR head `d9b9f99ebb687e674cbac4cd224e61fee961f1bb`:
+
+- Host acceptance ZIP build: success.
+- Host acceptance artifact upload: success.
+- Dependency installation: success.
+- Unified validator: success.
+- Python regression suite: 128 passed in 54.10 seconds.
+- 12-scenario evidence matrix: success; SCN-007 remains mandatory physics review and SCN-012 remains conditional observability review.
+- Node.js inline script syntax check: success.
+- Validation evidence artifact upload: success.
+
+Artifacts:
+
+- `euv-host-acceptance-46912527242` (artifact ID `15623395607`, 30-day retention).
+- `euv-workbench-validation-46912527242` (artifact ID `15624375868`, 14-day retention).
+
+The downloaded inner source ZIP contains 95 tracked files. Its SHA-256 matches the adjacent `.zip.sha256` and JSON manifest. Manifest commit matches the exact PR head. This is the first successful end-to-end CI build and Linux-hosted stage validation; it is not yet evidence of execution on the user's Windows machine.
