@@ -463,22 +463,25 @@ def summarize_multiseed_recovery(seed_results: list[dict]) -> dict:
     """Aggregate post-fault deviations across seeds; never infer recovery success."""
     import statistics
 
-    grouped: dict[tuple[str, str], list[dict]] = {}
-    for result in seed_results:
-        for window in result.get("fault_windows", []):
-            recovery = window.get("recovery", {})
-            key = (window["le_id"], window["fault_code"])
-            grouped.setdefault(key, []).append({
+    keys = sorted({
+        (window["le_id"], window["fault_code"])
+        for result in seed_results for window in result.get("fault_windows", [])
+    })
+    summaries = []
+    for le_id, fault_code in keys:
+        rows = []
+        for result in seed_results:
+            window = next((item for item in result.get("fault_windows", [])
+                           if item["le_id"] == le_id and item["fault_code"] == fault_code), None)
+            recovery = (window or {}).get("recovery", {})
+            rows.append({
                 "seed": int(result["seed"]),
                 "absolute_deviation": recovery.get("absolute_deviation"),
                 "relative_deviation": recovery.get("relative_deviation"),
-                "status": recovery.get("status"),
-                "fault_after_count": window.get("fault", {}).get("after", {}).get("count", 0),
-                "baseline_after_count": window.get("baseline", {}).get("after", {}).get("count", 0),
+                "status": recovery.get("status") or result.get("status", "no_window"),
+                "fault_after_count": (window or {}).get("fault", {}).get("after", {}).get("count", 0),
+                "baseline_after_count": (window or {}).get("baseline", {}).get("after", {}).get("count", 0),
             })
-
-    summaries = []
-    for (le_id, fault_code), rows in sorted(grouped.items()):
         absolute = [float(row["absolute_deviation"]) for row in rows
                     if row["absolute_deviation"] is not None and math.isfinite(float(row["absolute_deviation"]))]
         relative = [float(row["relative_deviation"]) for row in rows
@@ -495,7 +498,8 @@ def summarize_multiseed_recovery(seed_results: list[dict]) -> dict:
         summaries.append({
             "le_id": le_id,
             "fault_code": fault_code,
-            "seed_count": len(rows),
+            "seed_count": len(seed_results),
+            "available_seed_count": sum(row["absolute_deviation"] is not None for row in rows),
             "classified_recovery_count": 0,
             "absolute_deviation": stats(absolute),
             "relative_deviation": stats(relative),
