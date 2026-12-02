@@ -256,13 +256,7 @@ class Handler(BaseHTTPRequestHandler):
                     current_signals = progress.get("signals") or {}
                     for node in topology["nodes"]:
                         le_id = node["id"]
-                        interface_signals = sorted({
-                            signal
-                            for edge in topology["edges"]
-                            if edge["source"] == le_id or edge["target"] == le_id
-                            for signal in edge["signals"]
-                        })
-                        node["interface_signals"] = interface_signals
+                        interface_signals = node["interface_signals"]
                         telemetry = summarize_device_signals(interface_signals, current_signals)
                         observed = telemetry["observed_signals"]
                         usable_count = telemetry["usable_signal_count"]
