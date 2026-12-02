@@ -403,7 +403,7 @@ def read_paired_signal_history(
         summary = summarize(selected)
         summary["window_start_s"] = start_s
         summary["window_end_s"] = end_s
-        summary["status"] = "available" if selected else "no_samples"
+        summary["status"] = "available" if len(selected) >= 2 else "sparse" if selected else "no_samples"
         return summary
 
     window_results = []
