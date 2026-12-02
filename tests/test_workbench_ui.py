@@ -314,3 +314,12 @@ def test_paired_signal_api_checks_seed_membership_and_fault_spec_window():
     assert "seed not in allowed_seeds" in server
     assert "fault.t_start" in server and "fault.t_end" in server
     assert "fault_windows" in server
+
+
+def test_paired_signal_view_displays_post_fault_recovery_deviation_without_verdict():
+    page = Path(__file__).parents[1] / "workbench" / "static" / "index.html"
+    html = page.read_text(encoding="utf-8")
+    assert "故障后相对基线偏差" in html
+    assert "未登记恢复容差" in html
+    assert "item.absolute_deviation" in html
+    assert "item.relative_deviation" in html
