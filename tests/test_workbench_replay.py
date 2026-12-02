@@ -358,7 +358,7 @@ def test_if_energy_transfer_audit_reconstructs_per_drop_optical_energy():
         "drop_id": 42,
         "euv_source": {"E_IB": 2.0},
         "collector_if": {
-            "E_IB": 2.0, "E_IF": 0.08, "collect_frac": 0.5,
+            "E_IB": 2.0, "E_IF": 0.1, "collect_frac": 0.5,
             "R": 0.8, "T_geom": 0.5, "T_spectral": 0.5, "T_gas": 0.5,
         },
     }
@@ -366,7 +366,7 @@ def test_if_energy_transfer_audit_reconstructs_per_drop_optical_energy():
     assert result["status"] == "consistent_with_archived_transfer_equation"
     assert result["checked_drop_count"] == 1
     assert result["drop_results"][0]["drop_id"] == 42
-    assert result["drop_results"][0]["E_IF_reconstructed_J"] == pytest.approx(0.08)
+    assert result["drop_results"][0]["E_IF_reconstructed_J"] == pytest.approx(0.1)
 
 
 def test_if_energy_transfer_audit_reports_missing_factors_and_mismatch():
