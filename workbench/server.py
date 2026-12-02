@@ -158,7 +158,7 @@ class WorkbenchState:
         if len(set(seeds)) != len(seeds):
             raise ValueError('seeds 不得重复')
         task_id = uuid.uuid4().hex
-        task = {'task_id': task_id, 'scenario': scenario, 'mode': mode, 'status': 'running', 'result': None, 'error': None}
+        task = {'task_id': task_id, 'scenario': scenario, 'mode': mode, 'seeds': list(seeds), 'execution_mode': execution_mode, 'status': 'running', 'result': None, 'error': None}
         with self.lock:
             self.experiments[task_id] = task
             self._persist_experiment(task)
