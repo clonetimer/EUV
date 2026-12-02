@@ -54,3 +54,7 @@ class IFLoad(DeviceModel):
         if self.contam > p["contam_budget_kg"]:
             self.alarm(3, "IF-F02", "downstream contamination budget exceeded",
                        drop_id=drop_id)
+    def balance_report(self):
+        """Expose cumulative IF dose and contamination as run-level ledgers."""
+        return ({"if_dose_delivered_J": self.dose},
+                {"if_contamination_received_kg": self.contam})
