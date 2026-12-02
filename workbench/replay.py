@@ -72,6 +72,51 @@ def list_history(root: str | Path) -> list[dict]:
     return sorted(rows, key=lambda row: row["run_id"], reverse=True)
 
 
+def audit_archived_balances(balances: dict) -> dict:
+    """Compute run-level closure diagnostics; not physical model validation."""
+    result = {}
+    energy = balances.get("energy_balance", {})
+    outputs = ("euv_inband_J", "euv_outband_J", "kinetic_J",
+               "backreflected_J", "transmitted_J", "residual_heat_J")
+    required = set(("laser_on_target_J",) + outputs)
+    if required.issubset(energy):
+        source = float(energy["laser_on_target_J"])
+        components = {name: float(energy[name]) for name in outputs}
+        output_sum = sum(components.values())
+        residual = source - output_sum
+        tolerance = max(1e-12, abs(source) * 1e-10)
+        nonnegative = all(v >= -tolerance for v in [source] + list(components.values()))
+        result["energy_partition"] = {
+            "status": "within_roundoff_tolerance" if abs(residual) <= tolerance and nonnegative else "outside_roundoff_tolerance",
+            "input_J": source, "output_sum_J": output_sum,
+            "closure_residual_J": residual,
+            "relative_residual": residual / abs(source) if abs(source) > 1e-15 else None,
+            "tolerance_J": tolerance, "components_J": components,
+            "nonnegative_components": nonnegative,
+            "basis": "LE-07 cumulative energy partition identity",
+        }
+    else:
+        result["energy_partition"] = {"status": "not_assessable_missing_components",
+                                      "missing_components": sorted(required - set(energy))}
+    mass = balances.get("mass_balance", {})
+    mass_keys = ("tin_dispensed_kg", "tin_fired_kg", "tin_dumped_kg")
+    if set(mass_keys).issubset(mass):
+        dispensed, fired, dumped = [float(mass[k]) for k in mass_keys]
+        residual = dispensed - fired - dumped
+        tolerance = max(1e-15, abs(dispensed) * 1e-10)
+        nonnegative = all(v >= -tolerance for v in (dispensed, fired, dumped))
+        result["tin_mass_accounting"] = {
+            "status": "within_roundoff_tolerance" if abs(residual) <= tolerance and nonnegative else "outside_roundoff_tolerance",
+            "dispensed_kg": dispensed, "fired_kg": fired, "dumped_kg": dumped,
+            "closure_residual_kg": residual, "tolerance_kg": tolerance,
+            "nonnegative_components": nonnegative,
+            "basis": "dispensed = fired + dumped bookkeeping identity",
+        }
+    else:
+        result["tin_mass_accounting"] = {"status": "not_assessable_missing_components",
+                                         "missing_components": sorted(set(mass_keys) - set(mass))}
+    return result
+
 def read_replay(root: str | Path, run_id: str, time_s: float | None = None) -> dict:
     archive = _run_file(root, run_id)
     with h5py.File(archive, "r") as f:
@@ -158,9 +203,11 @@ def read_replay(root: str | Path, run_id: str, time_s: float | None = None) -> d
                 names = _decode(ds.attrs.get("names", []))
                 values = np.asarray(ds, dtype=float).tolist()
                 balances[name] = dict(zip(names, values))
+        balance_checks = audit_archived_balances(balances)
         return {
             "run_id": run_id,
             "metadata": metadata,
+            "balance_checks": balance_checks,
             "cursor_time_s": cursor,
             "end_time_s": end,
             "progress": cursor / end if end > 0 else 1.0,
