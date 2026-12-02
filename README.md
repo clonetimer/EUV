@@ -304,3 +304,14 @@ SCN-006～008 的第二批方向性回归已通过 CI。SCN-009～011 第三批�
 ### 设备接口连接缺口审计
 
 设备拓扑除全部声明 IN/OUT 端口和已连接信号外，还分别列出已声明但没有 ICD 上游生产者的输入端口，以及没有 ICD 下游消费者的输出端口。该检查用于发现接口连接缺口，不自动判定这些端口一定是设计错误：某些输出可能是有意保留的边界量，需结合接口规范和设备职责复核。工作台设备卡片与 Markdown 摘要会显示缺口数量。
+
+### 本地复现 Workbench 验收
+
+在仓库根目录安装仿真与测试依赖后执行：
+
+```bash
+python -m pip install numpy scipy h5py pyyaml pydantic matplotlib pytest
+python scripts/validate_workbench.py
+```
+
+Windows PowerShell 使用相同命令。脚本会运行与 GitHub Actions 相同的 Workbench 回归测试集合，并在 `artifacts/local-validation/` 生成文本日志和 JSON 汇总。默认同时要求 Node.js 并执行工作台内联 JavaScript 语法检查；`--skip-js` 仅适用于临时排障，不可作为发布验收证据。
