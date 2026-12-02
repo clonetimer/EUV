@@ -75,11 +75,22 @@ def _cached_system_topology() -> dict:
         for (source, target, role), signals in sorted(grouped.items())
     ]
     for node in nodes:
-        node["connected_signals"] = sorted({
-            signal for edge in edges
-            if edge["source"] == node["id"] or edge["target"] == node["id"]
-            for signal in edge["signals"]
-        })
+        le_id = node["id"]
+        connected_outputs = {
+            link.signal for link in bundle.links if link.producer == le_id
+        }
+        connected_inputs = {
+            link.signal for link in bundle.links if le_id in link.consumers
+        }
+        node["connected_output_signals"] = sorted(connected_outputs)
+        node["connected_input_signals"] = sorted(connected_inputs)
+        node["unconsumed_output_signals"] = sorted(
+            set(node["producer_signals"]) - connected_outputs
+        )
+        node["unconnected_input_signals"] = sorted(
+            set(node["consumer_signals"]) - connected_inputs
+        )
+        node["connected_signals"] = sorted(connected_outputs | connected_inputs)
     return {
         "nodes": nodes,
         "edges": edges,
