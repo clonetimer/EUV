@@ -288,3 +288,12 @@ def test_paired_signal_comparison_refreshes_when_seed_device_or_signal_changes()
     assert "signalSelect.onchange" in html
     assert "基线缺失" in html
     assert "故障侧缺失" in html
+
+
+def test_paired_signal_comparison_displays_descriptive_statistics():
+    page = Path(__file__).parents[1] / "workbench" / "static" / "index.html"
+    html = page.read_text(encoding="utf-8")
+    assert "data.baseline_summary" in html
+    assert "data.fault_summary" in html
+    assert "标准差" in html
+    assert "pairedSignalStats" in html
