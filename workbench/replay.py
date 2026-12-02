@@ -375,11 +375,33 @@ def read_paired_signal_history(
                 for i in range(count) if math.isfinite(float(values[i]))
             ]
 
+    baseline = read_one(baseline_archive)
+    fault = read_one(fault_archive)
+
+    def summarize(samples):
+        values = np.asarray([item["value"] for item in samples], dtype=float)
+        if not len(values):
+            return {"count": 0, "mean": None, "median": None, "min": None,
+                    "max": None, "std": None, "first_time_s": None,
+                    "last_time_s": None}
+        return {
+            "count": int(len(values)),
+            "mean": float(np.mean(values)),
+            "median": float(np.median(values)),
+            "min": float(np.min(values)),
+            "max": float(np.max(values)),
+            "std": float(np.std(values, ddof=1)) if len(values) > 1 else None,
+            "first_time_s": samples[0]["time_s"],
+            "last_time_s": samples[-1]["time_s"],
+        }
+
     return {
         "signal": signal_name,
         "unit": SIGNAL_SPEC[signal_name].get("unit", "-"),
-        "baseline": read_one(baseline_archive),
-        "fault": read_one(fault_archive),
+        "baseline": baseline,
+        "fault": fault,
+        "baseline_summary": summarize(baseline),
+        "fault_summary": summarize(fault),
         "alignment": "native_sample_times_no_interpolation",
         "interpretation": "descriptive_time_series_comparison",
         "limitations": [
