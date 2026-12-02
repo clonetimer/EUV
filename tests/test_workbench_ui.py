@@ -221,3 +221,23 @@ def test_multi_signal_overlay_is_present_and_uses_actual_history():
     assert "drawDeviceMultiTrend" in html
     assert "currentSignalHistory[name]" in html
     assert "min-max" in html
+
+
+
+def test_alarm_navigation_expands_history_and_selects_device_signal():
+    page = Path(__file__).parents[1] / "workbench" / "static" / "index.html"
+    html = page.read_text(encoding="utf-8")
+    assert "定位报警时刻与设备趋势" in html
+    assert "deviceTrendWindow=0" in html
+    assert "selectedDeviceTrendSignals.add(candidate)" in html
+    assert "currentRunAlarms" in html
+
+
+def test_alarm_fault_shortcut_preconfigures_only_same_device_evidence_signals():
+    page = Path(__file__).parents[1] / "workbench" / "static" / "index.html"
+    html = page.read_text(encoding="utf-8")
+    assert "预配置关联故障实验" in html
+    assert "s.faults||[]).some(f=>f.le_id===a.le_id)" in html
+    assert "scenario.effect_checks" in html
+    assert "check?.signals||[]" in html
+    assert "未选择无关场景" in html
