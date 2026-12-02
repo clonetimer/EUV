@@ -80,3 +80,9 @@ def test_device_telemetry_summary_reports_missing_interface_samples():
     assert result["observed_signal_count"] == 1
     assert result["usable_signal_count"] == 1
     assert result["degraded_signal_count"] == 0
+
+
+def test_each_topology_node_exposes_its_complete_interface_signal_list():
+    topology = get_system_topology()
+    assert all(isinstance(node["interface_signals"], list) for node in topology["nodes"])
+    assert all(node["interface_signals"] == sorted(set(node["interface_signals"])) for node in topology["nodes"])
