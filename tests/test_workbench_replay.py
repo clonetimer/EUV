@@ -219,3 +219,39 @@ def test_read_paired_signal_history_returns_empty_for_missing_signal(tmp_path):
 def test_read_paired_signal_history_rejects_unknown_signal(tmp_path):
     with pytest.raises(ValueError, match="unknown signal"):
         read_paired_signal_history(tmp_path / "baseline.h5", tmp_path / "fault.h5", "../outside")
+
+
+
+def test_multiseed_recovery_summary_reports_deviation_distribution_without_verdict():
+    from euv_sim.workbench.replay import summarize_multiseed_recovery
+
+    results = [
+        {"seed": 1, "fault_windows": [{
+            "le_id": "LE-10", "fault_code": "VT-F01",
+            "baseline": {"after": {"count": 5}},
+            "fault": {"after": {"count": 5}},
+            "recovery": {"absolute_deviation": 2.0,
+                         "relative_deviation": 0.2,
+                         "status": "not_classified_no_recovery_tolerance"},
+        }]},
+        {"seed": 2, "fault_windows": [{
+            "le_id": "LE-10", "fault_code": "VT-F01",
+            "baseline": {"after": {"count": 4}},
+            "fault": {"after": {"count": 4}},
+            "recovery": {"absolute_deviation": 4.0,
+                         "relative_deviation": 0.4,
+                         "status": "not_classified_no_recovery_tolerance"},
+        }]},
+        {"seed": 3, "fault_windows": []},
+    ]
+    summary = summarize_multiseed_recovery(results)
+    item = summary["summaries"][0]
+    assert item["seed_count"] == 2
+    assert item["absolute_deviation"]["mean"] == pytest.approx(3.0)
+    assert item["absolute_deviation"]["median"] == pytest.approx(3.0)
+    assert item["absolute_deviation"]["min"] == pytest.approx(2.0)
+    assert item["absolute_deviation"]["max"] == pytest.approx(4.0)
+    assert item["absolute_deviation"]["std"] == pytest.approx(2 ** 0.5)
+    assert item["classified_recovery_count"] == 0
+    assert item["status"] == "descriptive_only_no_recovery_tolerance"
+    assert summary["interpretation"] == "multi_seed_descriptive_recovery_deviation"
