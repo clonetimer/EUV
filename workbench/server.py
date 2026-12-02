@@ -23,6 +23,7 @@ from .replay import list_history, read_replay, read_drop_chain, compare_drop_cha
 from .fault_experiments import run_fault_comparison, run_fault_multiseed
 from .topology import get_system_topology, summarize_device_signals
 from ..scenarios import REGISTRY
+from ..devices.signals_catalog import _SPEC as SIGNAL_SPEC
 import uuid
 import tempfile
 
