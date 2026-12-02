@@ -319,3 +319,33 @@ def test_paired_signal_summary_labels_legacy_quality_as_unknown(tmp_path):
     assert summary["unknown_quality_count"] == 3
     assert summary["excluded_unusable_count"] == 0
     assert summary["quality_completeness"] == "unknown"
+
+def test_archived_balance_audit_reports_energy_and_tin_mass_closure():
+    from euv_sim.workbench.replay import audit_archived_balances
+    balances = {
+        "energy_balance": {
+            "laser_on_target_J": 10.0, "euv_inband_J": 1.0,
+            "euv_outband_J": 1.0, "kinetic_J": 1.0,
+            "backreflected_J": 1.0, "transmitted_J": 2.0,
+            "residual_heat_J": 4.0,
+        },
+        "mass_balance": {
+            "tin_dispensed_kg": 10e-9, "tin_fired_kg": 6e-9,
+            "tin_dumped_kg": 4e-9,
+        },
+    }
+    result = audit_archived_balances(balances)
+    assert result["energy_partition"]["status"] == "within_roundoff_tolerance"
+    assert result["energy_partition"]["closure_residual_J"] == pytest.approx(0.0)
+    assert result["tin_mass_accounting"]["status"] == "within_roundoff_tolerance"
+
+
+def test_archived_balance_audit_flags_nonclosure_and_missing_components():
+    from euv_sim.workbench.replay import audit_archived_balances
+    result = audit_archived_balances({
+        "energy_balance": {"laser_on_target_J": 10.0, "euv_inband_J": 2.0},
+        "mass_balance": {"tin_dispensed_kg": 1.0, "tin_fired_kg": 0.2, "tin_dumped_kg": 0.2},
+    })
+    assert result["energy_partition"]["status"] == "not_assessable_missing_components"
+    assert "euv_outband_J" in result["energy_partition"]["missing_components"]
+    assert result["tin_mass_accounting"]["status"] == "outside_roundoff_tolerance"
