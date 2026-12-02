@@ -159,3 +159,13 @@ def test_topology_cards_render_per_device_signal_values_and_quality():
     assert "sample.value" in html
     assert "sample.quality" in html
     assert "telemetry_degraded" in html
+
+
+
+def test_device_detail_exposes_signal_metadata_quality_and_history_trends():
+    page = Path(__file__).parents[1] / "workbench" / "static" / "index.html"
+    html = page.read_text(encoding="utf-8")
+    for token in ("qualityLabels", "currentSignalHistory", "meta.description",
+                  "meta.validity", "sample.quality", "drawChart(canvas.id",
+                  "暂无历史曲线样本"):
+        assert token in html
