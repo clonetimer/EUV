@@ -150,3 +150,12 @@ def test_topology_runtime_overlay_refreshes_during_active_run_and_shows_signal_c
     assert "interface_signal_count" in html
     assert "usable_signal_count" in html
     assert "telemetry_missing" in html
+
+
+def test_topology_cards_render_per_device_signal_values_and_quality():
+    page = Path(__file__).parents[1] / "workbench" / "static" / "index.html"
+    html = page.read_text(encoding="utf-8")
+    assert "rt.observed_signals" in html
+    assert "sample.value" in html
+    assert "sample.quality" in html
+    assert "telemetry_degraded" in html
