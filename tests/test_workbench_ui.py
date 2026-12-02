@@ -381,8 +381,8 @@ def test_paired_experiment_viewer_displays_quality_completeness_and_sample_count
 def test_replay_displays_run_level_energy_and_mass_balance_audit():
     page = Path(__file__).parents[1] / "workbench" / "static" / "index.html"
     html = page.read_text(encoding="utf-8")
-    assert \"replayBalances\" in html
-    assert \"renderReplayBalances\" in html
-    assert \"能量分配\" in html
-    assert \"锡质量收支\" in html
-    assert \"不等同于模型物理有效性\" in html
+    assert "replayBalances" in html
+    assert "renderReplayBalances" in html
+    assert "能量分配" in html
+    assert "锡质量收支" in html
+    assert "不等同于模型物理有效性" in html
