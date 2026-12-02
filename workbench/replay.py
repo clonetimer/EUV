@@ -351,3 +351,40 @@ def compare_drop_chain_archives(
             "缺失阶段不进行插值或推断",
         ],
     }
+
+
+
+def read_paired_signal_history(
+    baseline_archive: str | Path,
+    fault_archive: str | Path,
+    signal_name: str,
+) -> dict:
+    """Read actual slow-signal histories from paired archives without interpolation."""
+    if signal_name not in SIGNAL_SPEC:
+        raise ValueError(f"unknown signal: {signal_name}")
+
+    def read_one(path):
+        with h5py.File(path, "r") as f:
+            if "time/slow" not in f or f"devices/slow/{signal_name}" not in f:
+                return []
+            times = np.asarray(f["time/slow"], dtype=float)
+            values = np.asarray(f[f"devices/slow/{signal_name}"], dtype=float)
+            count = min(len(times), len(values))
+            return [
+                {"time_s": float(times[i]), "value": float(values[i])}
+                for i in range(count) if math.isfinite(float(values[i]))
+            ]
+
+    return {
+        "signal": signal_name,
+        "unit": SIGNAL_SPEC[signal_name].get("unit", "-"),
+        "baseline": read_one(baseline_archive),
+        "fault": read_one(fault_archive),
+        "alignment": "native_sample_times_no_interpolation",
+        "interpretation": "descriptive_time_series_comparison",
+        "limitations": [
+            "仅返回两份HDF5中实际保存的slow信号样本",
+            "基线和故障曲线保留各自采样时间，不插值、不强行对齐",
+            "不同随机轨迹的时间序列差异不单独证明因果关系",
+        ],
+    }
