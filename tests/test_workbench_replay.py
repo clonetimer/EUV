@@ -333,24 +333,32 @@ def test_archived_balance_audit_reports_energy_and_tin_mass_closure():
         },
         "mass_balance": {
             "tin_dispensed_kg": 10e-9, "tin_fired_kg": 6e-9,
-            "tin_dumped_kg": 4e-9,
+            "tin_dumped_kg": 4e-9, "tin_to_collector_kg": 2e-9,
+            "tin_to_if_kg": 1e-9, "tin_captured_kg": 1e-9,
+            "tin_pumped_or_other_kg": 2e-9,
         },
     }
     result = audit_archived_balances(balances)
     assert result["energy_partition"]["status"] == "within_roundoff_tolerance"
     assert result["energy_partition"]["closure_residual_J"] == pytest.approx(0.0)
     assert result["tin_mass_accounting"]["status"] == "within_roundoff_tolerance"
+    assert result["tin_fate_accounting"]["status"] == "within_roundoff_tolerance"
 
 
 def test_archived_balance_audit_flags_nonclosure_and_missing_components():
     from euv_sim.workbench.replay import audit_archived_balances
     result = audit_archived_balances({
         "energy_balance": {"laser_on_target_J": 10.0, "euv_inband_J": 2.0},
-        "mass_balance": {"tin_dispensed_kg": 1.0, "tin_fired_kg": 0.2, "tin_dumped_kg": 0.2},
+        "mass_balance": {
+            "tin_dispensed_kg": 1.0, "tin_fired_kg": 0.2, "tin_dumped_kg": 0.2,
+            "tin_to_collector_kg": 0.1, "tin_to_if_kg": 0.1,
+            "tin_captured_kg": 0.1, "tin_pumped_or_other_kg": 0.1,
+        },
     })
     assert result["energy_partition"]["status"] == "not_assessable_missing_components"
     assert "euv_outband_J" in result["energy_partition"]["missing_components"]
     assert result["tin_mass_accounting"]["status"] == "outside_roundoff_tolerance"
+    assert result["tin_fate_accounting"]["status"] == "within_roundoff_tolerance"
 
 def test_if_energy_transfer_audit_reconstructs_per_drop_optical_energy():
     from euv_sim.workbench.replay import audit_if_energy_transfer
