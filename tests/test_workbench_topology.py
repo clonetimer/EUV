@@ -100,3 +100,13 @@ def test_device_telemetry_summary_does_not_treat_missing_quality_as_usable():
     assert result["usable_signal_count"] == 1
     assert result["degraded_signal_count"] == 1
     assert result["unknown_quality_signal_count"] == 1
+
+def test_topology_exposes_all_declared_ports_separately_from_connected_edges():
+    topology = get_system_topology()
+    assert len(topology["nodes"]) == 14
+    for node in topology["nodes"]:
+        declared = set(node["producer_signals"]) | set(node["consumer_signals"])
+        assert set(node["interface_signals"]) == declared
+        assert set(node["connected_signals"]).issubset(declared)
+        assert node["interface_signals"] == sorted(declared)
+        assert node["connected_signals"] == sorted(set(node["connected_signals"]))
