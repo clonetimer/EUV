@@ -342,3 +342,13 @@ def test_multiseed_recovery_api_uses_completed_task_seed_archives_and_faultspec(
     assert 'result.get("seeds")' in server
     assert 'fault.t_start' in server and 'fault.t_end' in server
     assert "summarize_multiseed_recovery(seed_results)" in server
+
+
+
+def test_multiseed_recovery_ui_reports_available_denominator_and_relative_deviation():
+    page = Path(__file__).parents[1] / "workbench" / "static" / "index.html"
+    html = page.read_text(encoding="utf-8")
+    assert "item.available_seed_count" in html
+    assert "item.relative_deviation.mean" in html
+    assert "item.status" in html
+    assert "Seed "+'"+item.seed+"："+item.status' in html
