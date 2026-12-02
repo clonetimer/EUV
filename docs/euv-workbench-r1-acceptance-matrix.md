@@ -309,3 +309,15 @@
 | 状态区分 | telemetry_observed / telemetry_degraded / telemetry_missing 分开显示 |
 | 数据来源 | 仅显示当前运行 progress.signals 中实际存在的 ICD 信号 |
 | 解释边界 | 单次快照不代表完整传感器覆盖率或物理模型有效性 |
+
+
+## 设备详情信号质量与趋势验收
+
+| 项目 | 验收要求 |
+|---|---|
+| 信号元数据 | 展示信号说明、单位、更新语义和已声明有效域 |
+| 当前样本 | 展示值、仿真时间、quality 位码和 usable |
+| 质量解释 | 将原生 Quality 位码映射为对应质量状态，不自行重定义 usable |
+| 历史趋势 | 只使用 signal_history 已有样本绘图；无样本明确提示 |
+| 设备归属 | 只展示 signalMap/ICD 关联信号，不混入其他设备信号 |
+| 可用性统计 | 依据 Sample.usable，而不是要求 quality == 0 |
