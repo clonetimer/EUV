@@ -180,3 +180,11 @@ def test_device_trend_view_supports_selectable_time_windows():
     assert "最近 60 s" in html
     assert "全部历史" in html
     assert "deviceTrendWindow>0?allHistory.filter" in html
+
+
+def test_device_detail_uses_complete_icd_signal_inventory():
+    page = Path(__file__).parents[1] / "workbench" / "static" / "index.html"
+    html = page.read_text(encoding="utf-8")
+    assert "deviceInterfaceSignals[d[0]]" in html
+    assert "new Set" in html
+    assert "loadSystemTopology()" in html
