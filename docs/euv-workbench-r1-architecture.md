@@ -292,3 +292,13 @@ R1 不重写 14 个逻辑设备，不改变 EUV-SRC-SIM-ICD-001，不引入新�
 - 系统拓扑节点现返回其关联 ICD 信号的实际样本明细，包括值、单位、时间、quality 与 usable；前端设备卡片直接展示这些样本。
 - 设备遥测状态进一步区分 telemetry_observed（至少一个可用样本）、telemetry_degraded（有样本但均不可用/质量受限）和 telemetry_missing（运行中没有关联样本）。
 - 状态统计仍仅基于当前进度快照，不等价于全时段覆盖率或传感器有效性证明。
+
+
+## 设备详情与信号质量监控深化（本轮）
+
+- Actions Run #441 通过：上一轮设备遥测覆盖统计与前端脚本检查通过。
+- 设备详情面板复用 catalog.signals 中的信号说明、单位、更新语义和有效域元数据；当前值来自运行时 signals，趋势来自 signal_history。
+- 对每个设备关联信号展示当前值、单位、仿真时间、quality 位标志、usable 状态；将 Quality 位码映射为传感器无效、超范围、模型外推、未收敛、时间同步异常、校准过期、通信超时、设备降额、TRIP 和紧急停机说明。
+- 设备详情为每个已有历史样本的信号绘制趋势；没有历史样本时明确显示暂无曲线，不以单点值伪造趋势。
+- 修正可用样本统计：依据 Sample.usable 语义统计，而非要求 quality 必须为 0；DEGRADED/TRIPPED 等仍按原生 Quality.usable 定义处理。
+- 新增 summarize_device_signals 共享函数及测试，确保仅统计设备 ICD 接口信号，区分观测数量、可用数量和质量受限数量。
