@@ -409,20 +409,35 @@ def read_paired_signal_history(
     window_results = []
     for window in fault_windows or []:
         start_s, end_s = float(window["start_s"]), float(window["end_s"])
+        baseline_windows = {
+            "before": summarize_window(baseline, None, start_s),
+            "during": summarize_window(baseline, start_s, end_s),
+            "after": summarize_window(baseline, end_s, None),
+        }
+        fault_phase_windows = {
+            "before": summarize_window(fault, None, start_s),
+            "during": summarize_window(fault, start_s, end_s),
+            "after": summarize_window(fault, end_s, None),
+        }
+        baseline_after = baseline_windows["after"]["median"]
+        fault_after = fault_phase_windows["after"]["median"]
+        recovery_delta = fault_after - baseline_after if fault_after is not None and baseline_after is not None else None
+        recovery_relative = recovery_delta / abs(baseline_after) if recovery_delta is not None and abs(baseline_after) > 1e-15 else None
         window_results.append({
             "le_id": window["le_id"],
             "fault_code": window["fault_code"],
             "start_s": start_s,
             "end_s": end_s,
-            "baseline": {
-                "before": summarize_window(baseline, None, start_s),
-                "during": summarize_window(baseline, start_s, end_s),
-                "after": summarize_window(baseline, end_s, None),
-            },
-            "fault": {
-                "before": summarize_window(fault, None, start_s),
-                "during": summarize_window(fault, start_s, end_s),
-                "after": summarize_window(fault, end_s, None),
+            "baseline": baseline_windows,
+            "fault": fault_phase_windows,
+            "recovery": {
+                "baseline_after_median": baseline_after,
+                "fault_after_median": fault_after,
+                "absolute_deviation": recovery_delta,
+                "relative_deviation": recovery_relative,
+                "status": "insufficient_data" if recovery_delta is None else "not_classified_no_recovery_tolerance",
+                "recovery_time_s": None,
+                "note": "未登记该信号的恢复容差与持续时间判据，仅报告故障后相对基线偏差，不判定恢复成功。",
             },
         })
     return {
