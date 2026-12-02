@@ -39,8 +39,15 @@ def _write_archive(root, run_id):
         pre.create_dataset("energy", data=0.4)
         plasma = pulse.create_group("euv_source")
         plasma.create_dataset("ce", data=0.03)
+        plasma.create_dataset("E_IB", data=0.5)
         collector = pulse.create_group("collector_if")
+        collector.create_dataset("E_IB", data=0.5)
         collector.create_dataset("E_IF", data=0.01)
+        collector.create_dataset("collect_frac", data=0.5)
+        collector.create_dataset("R", data=0.8)
+        collector.create_dataset("T_geom", data=0.5)
+        collector.create_dataset("T_spectral", data=0.5)
+        collector.create_dataset("T_gas", data=0.2)
         measurements = pulse.create_group("measurements")
         measurements.create_dataset("E", data=0.009)
         quality = pulse.create_group("quality_flags")
@@ -83,6 +90,8 @@ def test_history_lists_archives_and_replay_seeks_by_simulation_time(tmp_path):
     assert len(frame["pulses"]) == 1
     assert len(frame["alarms"]) == 0
     assert frame["balances"]["energy_balance"] == {"input": 1.0, "output": 0.9}
+    assert frame["cross_stage_checks"]["le07_to_le08_optical_energy"]["status"] == "consistent_with_archived_transfer_equation"
+    assert frame["cross_stage_checks"]["le07_to_le08_optical_energy"]["checked_drop_count"] == 1
     assert frame["balance_checks"]["energy_partition"]["status"] == "not_assessable_missing_components"
     assert frame["balance_checks"]["tin_mass_accounting"]["status"] == "not_assessable_missing_components"
 
