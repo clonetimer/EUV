@@ -91,10 +91,21 @@ def read_replay(root: str | Path, run_id: str, time_s: float | None = None) -> d
             for name, dataset in group.items():
                 unit = SIGNAL_SPEC.get(name, {}).get("unit")
                 values = np.asarray(dataset, dtype=float)
+                quality_path = f"devices/slow_quality/{name}"
+                usable_path = f"devices/slow_usable/{name}"
+                qualities = (np.asarray(f[quality_path], dtype=np.uint16)
+                             if quality_path in f else None)
+                usability = (np.asarray(f[usable_path], dtype=bool)
+                             if usable_path in f else None)
                 count = min(len(values), slow_index + 1)
                 signal_history[name] = [
-                    {"time_s": float(slow_t[i]), "value": float(values[i]),
-                     "unit": unit}
+                    {
+                        "time_s": float(slow_t[i]),
+                        "value": float(values[i]),
+                        "unit": unit,
+                        "quality": int(qualities[i]) if qualities is not None and i < len(qualities) else None,
+                        "usable": bool(usability[i]) if usability is not None and i < len(usability) else None,
+                    }
                     for i in range(count)
                 ]
                 if len(dataset) > slow_index >= 0:
@@ -102,6 +113,8 @@ def read_replay(root: str | Path, run_id: str, time_s: float | None = None) -> d
                         "value": _decode(dataset[slow_index]),
                         "time_s": float(slow_t[slow_index]),
                         "unit": unit,
+                        "quality": int(qualities[slow_index]) if qualities is not None and slow_index < len(qualities) else None,
+                        "usable": bool(usability[slow_index]) if usability is not None and slow_index < len(usability) else None,
                     }
         events = []
         if "time/events" in f:
