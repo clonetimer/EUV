@@ -26,9 +26,9 @@ def _write_archive(root, run_id):
         slow = f.create_group("devices/slow")
         slow.create_dataset("PRESSURE_ZONES", data=np.asarray([10.0, 9.0, 8.0]))
         slow_quality = f.create_group("devices/slow_quality")
-        slow_quality.create_dataset("PRESSURE_ZONES", data=np.asarray([0, 128, 1], dtype=np.uint16))
+        slow_quality.create_dataset("PRESSURE_ZONES", data=np.asarray([0, 128, 0], dtype=np.uint16))
         slow_usable = f.create_group("devices/slow_usable")
-        slow_usable.create_dataset("PRESSURE_ZONES", data=np.asarray([True, True, False], dtype=np.bool_))
+        slow_usable.create_dataset("PRESSURE_ZONES", data=np.asarray([True, True, True], dtype=np.bool_))
         pulses = f.create_group("pulses")
         pulse = pulses.create_group("7")
         state = pulse.create_group("droplet_state")
@@ -278,3 +278,22 @@ def test_read_replay_marks_quality_metadata_unknown_for_legacy_archives(tmp_path
     history_sample = frame["signal_history"]["PRESSURE_ZONES"][1]
     assert history_sample["quality"] is None
     assert history_sample["usable"] is None
+
+def test_paired_signal_statistics_exclude_archived_unusable_samples(tmp_path):
+    baseline_root = tmp_path / "baseline_quality"
+    fault_root = tmp_path / "fault_quality"
+    baseline_root.mkdir()
+    fault_root.mkdir()
+    baseline_path = _write_archive(baseline_root, "p" * 32)
+    fault_path = _write_archive(fault_root, "q" * 32)
+    for path in (baseline_path, fault_path):
+        with h5py.File(path, "a") as f:
+            f["devices/slow_usable/PRESSURE_ZONES"][2] = False
+    result = read_paired_signal_history(baseline_path, fault_path, "PRESSURE_ZONES")
+    assert len(result["baseline"]) == 3
+    assert result["baseline"][2]["usable"] is False
+    assert result["baseline_summary"]["raw_count"] == 3
+    assert result["baseline_summary"]["count"] == 2
+    assert result["baseline_summary"]["excluded_unusable_count"] == 1
+    assert result["baseline_summary"]["mean"] == pytest.approx(9.5)
+    assert result["fault_summary"]["count"] == 2
