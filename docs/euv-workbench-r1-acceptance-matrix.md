@@ -418,3 +418,16 @@
 | 空样本 | 统计字段返回 null，不补零 |
 | UI 更新 | 切换种子/设备/信号时更新同一统计面板 |
 | 信号限制 | SIGNAL_SPEC 白名单 + 实验故障设备 ICD 接口双重约束 |
+
+
+## FaultSpec 时间窗口效应分析验收
+
+| 项目 | 验收要求 |
+|---|---|
+| 时间窗口 | 按 FaultSpec t_start/t_end 划分故障前、故障期间、故障后 |
+| 边界定义 | before: t<t_start；during: t_start≤t<t_end；after: t≥t_end |
+| 统计指标 | n、均值、中位数、最小值、最大值、样本标准差、首末采样时刻 |
+| 样本不足 | 0 样本 no_samples；1 样本 sparse；≥2 样本 available |
+| 数据来源 | 只使用 HDF5 实际 finite 样本，不插值、不补零 |
+| API约束 | seed 必须属于任务结果；信号必须关联 FaultSpec 设备 ICD 接口 |
+| 解释边界 | 两侧分阶段描述统计，不代表时间对齐逐点推断或因果证明 |
