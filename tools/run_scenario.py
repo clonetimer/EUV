@@ -6,7 +6,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import os
+from pathlib import Path
 
 from .. import scenarios
 from ..sim import run_scenario
@@ -20,23 +20,31 @@ TRACK_SLOW = ["PRESSURE_ZONES", "VAC_READY", "PERMIT_LASER", "SOURCE_STATE",
 def main(argv=None):
     ap = argparse.ArgumentParser(description="EUV LPP source L1 co-simulation")
     ap.add_argument("--scenario", default="SCN-002")
-    ap.add_argument("--out", default=None, help="output HDF5 path")
+    ap.add_argument("--out", type=Path, help="output HDF5 path")
+    ap.add_argument("--list-scenarios", action="store_true", help="list available scenarios")
     ap.add_argument("--plot", action="store_true")
     ap.add_argument("--no-check", action="store_true",
                     help="skip the acceptance assertions")
     args = ap.parse_args(argv)
 
-    scen = scenarios.get(args.scenario)
-    out = args.out or os.path.join("runs", f"{scen.name}.h5")
-    os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
+    if args.list_scenarios:
+        for name, scenario in sorted(scenarios.REGISTRY.items()):
+            print(f"{name}  {scenario.description}")
+        return 0
+    try:
+        scen = scenarios.get(args.scenario)
+    except KeyError as error:
+        ap.error(error.args[0])
+    out = args.out or Path("runs") / f"{scen.name}.h5"
+    out.parent.mkdir(parents=True, exist_ok=True)
 
     print(f"[{scen.name}] {scen.description}")
     print(f"  t_end={scen.t_end}s  dt={scen.dt_macro}s  warm_start={scen.warm_start}")
-    bundle = run_scenario(scen, out_h5=out, check=not args.no_check,
+    bundle = run_scenario(scen, out_h5=str(out), check=not args.no_check,
                           track_slow=TRACK_SLOW)
 
     from .export_deliverables import export_deliverables
-    export_deliverables(bundle, os.path.join("runs", "deliverables"))
+    export_deliverables(bundle, str(out.with_name(f"{out.stem}-deliverables")))
 
     pulses = bundle.ctx.state["pulses"]
     fired = [p for p in pulses if p["fired"]]
@@ -51,7 +59,7 @@ def main(argv=None):
 
     if args.plot:
         from .make_plots import plot_run
-        png = os.path.splitext(out)[0] + "_plots.png"
+        png = str(out.with_name(f"{out.stem}_plots.png"))
         plot_run(bundle, png)
         print(f"  plots    -> {png}")
 

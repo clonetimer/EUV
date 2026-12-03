@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "euv-sim"
+version = "0.1.0"
+description = "System-level co-simulation of an EUV LPP source"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = ["numpy", "scipy", "h5py", "pyyaml", "pydantic>=2,<3"]
+
+[project.optional-dependencies]
+plots = ["matplotlib"]
+
+[project.scripts]
+euv-sim = "euv_sim.tools.run_scenario:main"
+
+[tool.setuptools]
+packages = [
+    "euv_sim", "euv_sim.config", "euv_sim.core",
+    "euv_sim.devices", "euv_sim.scenarios", "euv_sim.tools",
+]
+package-dir = {euv_sim = "."}
