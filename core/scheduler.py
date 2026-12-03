@@ -14,8 +14,9 @@ dose update, exactly the dependency chain of manual figure 3.
 from __future__ import annotations
 
 import heapq
+import time
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Callable, Dict, List, Optional, Sequence
 
 from .base import Context, DeviceModel
 from .contract import ICD
@@ -73,13 +74,18 @@ class FaultBus:
 # ---------------------------------------------------------------------------
 class Scheduler:
     def __init__(self, ctx: Context, icd: ICD, devices: Sequence[DeviceModel],
-                 dt_macro: float = 0.05, t_end: float = 1.0):
+                 dt_macro: float = 0.05, t_end: float = 1.0,
+                 realtime: bool = False, realtime_speed: float = 1.0):
         self.ctx = ctx
         self.icd = icd
         self.devices = list(devices)
         self.by_id: Dict[str, DeviceModel] = {d.le_id: d for d in devices}
         self.dt_macro = dt_macro
         self.t_end = t_end
+        if realtime_speed <= 0:
+            raise ValueError("realtime_speed must be > 0")
+        self.realtime = bool(realtime)
+        self.realtime_speed = float(realtime_speed)
         self.t = 0.0
         self._heap: List[Event] = []
         self._seq = 0
@@ -87,6 +93,46 @@ class Scheduler:
         self.n_events = 0
         # optional callback invoked for every processed droplet chain (tests)
         self.on_chain_complete = None
+        # Workbench hooks are opt-in; with no callback the native execution
+        # path retains its original behaviour and incurs no observer overhead.
+        self.progress_callback: Optional[Callable[[Dict[str, Any]], None]] = None
+        self.stop_check: Optional[Callable[[], bool]] = None
+        self.stop_requested = False
+        self.stopped = False
+        self._observed_alarm_count = 0
+        self._observed_events: List[Dict[str, Any]] = []
+
+    def set_progress_callback(
+        self, callback: Optional[Callable[[Dict[str, Any]], None]]
+    ) -> None:
+        """Register an optional read-only progress observer."""
+        self.progress_callback = callback
+
+    def set_stop_check(self, callback: Optional[Callable[[], bool]]) -> None:
+        self.stop_check = callback
+
+    def request_stop(self) -> None:
+        """Request cooperative stop at the next macro-step boundary."""
+        self.stop_requested = True
+
+    def _notify_progress(self, phase: str) -> None:
+        if self.progress_callback is None:
+            return
+        self.progress_callback({
+            "phase": phase,
+            "sim_time_s": float(self.t),
+            "t_end_s": float(self.t_end),
+            "progress": min(max(self.t / self.t_end, 0.0), 1.0)
+                        if self.t_end > 0 else 1.0,
+            "events_processed": int(self.n_events),
+            "alarms_count": len(self.ctx.log),
+            "new_alarms": [dict(item) for item in self.ctx.log[self._observed_alarm_count:]],
+            "events": list(self._observed_events),
+            "signals": self.ctx.bus.snapshot(),
+            "stopped": bool(self.stopped),
+        })
+        self._observed_alarm_count = len(self.ctx.log)
+        self._observed_events.clear()
 
     # -- event queue --------------------------------------------------------
     def schedule(self, t: float, kind: str, payload: Optional[Dict] = None) -> None:
@@ -100,12 +146,18 @@ class Scheduler:
 
     def run(self) -> None:
         self.initialize()
+        wall_start = time.monotonic()
+        self._notify_progress("started")
         # seed the droplet train (LE-01 schedules the first droplet)
         le01 = self.by_id.get("LE-01")
         if le01 is not None and hasattr(le01, "schedule_first_droplet"):
             le01.schedule_first_droplet()
 
         while self.t < self.t_end:
+            if self.stop_check is not None and self.stop_check():
+                self.request_stop()
+            if self.stop_requested:
+                break
             t_next = min(self.t + self.dt_macro, self.t_end)
             # 0) advance correlated random processes (manual 7.3) before the
             #    slow dynamics read them this macro step
@@ -122,12 +174,26 @@ class Scheduler:
             self.ctx.t = self.t
             if self.ctx.archiver is not None:
                 self.ctx.archiver.record_slow(self.t, self.ctx.bus)
+            self._notify_progress("running")
+            if self.realtime:
+                target_elapsed = self.t / self.realtime_speed
+                remaining = target_elapsed - (time.monotonic() - wall_start)
+                if remaining > 0:
+                    time.sleep(remaining)
 
-        self.ctx.t = self.t_end
+        self.stopped = self.stop_requested and self.t < self.t_end
+        self.ctx.t = self.t
+        self._notify_progress("stopped" if self.stopped else "completed")
 
     # -- dispatch -----------------------------------------------------------
     def _dispatch(self, ev: Event) -> None:
         self.n_events += 1
+        self._observed_events.append({
+            "time_s": float(ev.t),
+            "sequence": int(ev.seq),
+            "kind": ev.kind,
+            "drop_id": ev.payload.get("drop_id"),
+        })
         if self.ctx.archiver is not None:
             self.ctx.archiver.record_event(ev.t, ev.seq, ev.kind,
                                            ev.payload.get("drop_id"))

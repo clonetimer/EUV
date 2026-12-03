@@ -1,0 +1,24 @@
+name: EUV runner diagnostic
+on:
+  push:
+    branches: ["feature/euv-workbench-r1"]
+    paths: [".github/workflows/runner-diagnostic.yml"]
+  pull_request:
+    branches: [main]
+    paths: [".github/workflows/runner-diagnostic.yml"]
+  workflow_dispatch:
+jobs:
+  runner-smoke:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - name: Verify runner startup
+        run: |
+          echo "EUV runner startup OK"
+          uname -a
+          python3 --version
+          node --version

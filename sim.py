@@ -43,7 +43,8 @@ def build_sim(t_end: float, dt_macro: float = 0.05, seed: int = 0,
               scenario_name: str = "scenario",
               track_slow: Optional[List[str]] = None,
               faults: Optional[list] = None,
-              dose_setpoints: Optional[List[tuple]] = None) -> SimBundle:
+              dose_setpoints: Optional[List[tuple]] = None,
+              realtime: bool = False, realtime_speed: float = 1.0) -> SimBundle:
     params = params or default_params()
     env = RandomEnv(default_random_processes(), seed=seed, dt=dt_macro)
     from .core.signals import Bus
@@ -62,7 +63,8 @@ def build_sim(t_end: float, dt_macro: float = 0.05, seed: int = 0,
     if missing:
         raise RuntimeError(f"unconnected input signals: {missing}")
 
-    sched = Scheduler(ctx, icd, devices, dt_macro=dt_macro, t_end=t_end)
+    sched = Scheduler(ctx, icd, devices, dt_macro=dt_macro, t_end=t_end,
+                      realtime=realtime, realtime_speed=realtime_speed)
     ctx.sched = sched
     ctx.faults = sched.faults
     for f in (faults or []):
@@ -75,6 +77,8 @@ def build_sim(t_end: float, dt_macro: float = 0.05, seed: int = 0,
         "scenario": scenario_name, "random_seed": seed,
         "t_end_s": t_end, "dt_macro_s": dt_macro,
         "recipe_hash": _hash_params(params),
+        "execution_mode": "realtime" if realtime else "fast",
+        "realtime_speed": realtime_speed,
         "icd_doc": "EUV-SRC-SIM-ICD-001",
     })
     ctx.archiver = archiver

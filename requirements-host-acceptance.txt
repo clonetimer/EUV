@@ -1,0 +1,7 @@
+numpy
+scipy
+h5py
+PyYAML
+pydantic
+matplotlib
+pytest

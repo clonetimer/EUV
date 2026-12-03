@@ -7,6 +7,7 @@ producers to consumers and records the latest sample of every signal.
 """
 from __future__ import annotations
 
+import copy
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Dict, List, Optional
@@ -92,3 +93,24 @@ class Bus:
 
     def signals(self) -> List[str]:
         return sorted(self._latest.keys())
+
+    def snapshot(self) -> Dict[str, dict]:
+        """Return a detached, serialization-friendly snapshot of latest samples.
+
+        Values are observational only: this method never mutates samples or
+        participates in device calculations. Quality is retained as an integer
+        bitmask so API/UI layers can interpret flags without losing information.
+        """
+        result: Dict[str, dict] = {}
+        for name, sample in self._latest.items():
+            result[name] = {
+                "value": copy.deepcopy(sample.value),
+                "unit": sample.unit,
+                "frame": sample.frame,
+                "time_ns": int(sample.time_ns),
+                "quality": int(sample.quality),
+                "usable": bool(sample.usable),
+                "drop_id": sample.drop_id,
+                "uncertainty_std": sample.uncertainty_std,
+            }
+        return result
