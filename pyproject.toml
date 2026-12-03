@@ -15,6 +15,7 @@ plots = ["matplotlib"]
 
 [project.scripts]
 euv-sim = "euv_sim.tools.run_scenario:main"
+euv-sim-view = "euv_sim.tools.archive_viewer:main"
 
 [tool.setuptools]
 packages = [
@@ -22,3 +23,6 @@ packages = [
     "euv_sim.devices", "euv_sim.scenarios", "euv_sim.tools",
 ]
 package-dir = {euv_sim = "."}
+
+[tool.setuptools.package-data]
+"euv_sim.tools" = ["viewer/*.html", "viewer/*.css", "viewer/*.js"]
