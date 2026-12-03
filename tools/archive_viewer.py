@@ -68,11 +68,15 @@ def read_overview(path: Path) -> dict:
         pulses = []
         for key, pulse in archive.get("pulses", {}).items():
             timestamp = _read(pulse, "main_pulse/t")
-            if timestamp is None:
+            time_source = "main_pulse"
+            # A negative main-pulse time marks a droplet that never triggered it.
+            if timestamp is None or timestamp < 0:
                 timestamp = _read(pulse, "droplet_state/t_spawn")
-            if timestamp is not None:
+                time_source = "spawn"
+            if timestamp is not None and timestamp >= 0:
                 pulses.append({
                     "drop": int(key), "time_s": timestamp,
+                    "time_source": time_source,
                     "if_j": _read(pulse, "collector_if/E_IF"),
                     "fired": _read(pulse, "quality_flags/fired"),
                 })
