@@ -73,14 +73,21 @@
 ```bash
 python -m venv .venv
 .venv\Scripts\activate      # Windows
-pip install numpy scipy h5py pyyaml pydantic matplotlib pytest
+python -m pip install -e .
 ```
 
 ## 快速开始
 
+```bash
+euv-sim --list-scenarios
+euv-sim --scenario SCN-002 --out runs/scn002.h5
+```
+
+导出文件位于 HDF5 同目录，子目录以本次输出文件命名。绘图前安装 `python -m pip install -e ".[plots]"`。
+
 ```python
 from euv_sim.sim import build_sim, run
-from euv_sim.scenarios import SCN_001
+from euv_sim.scenarios import SCN001
 
 bundle = build_sim(t_end=3.0, dt_macro=0.05, seed=0,
                    out_h5="run.h5", scenario_name="SCN-001")
@@ -91,9 +98,9 @@ run(bundle)
 
 ```python
 from euv_sim.sim import run_scenario
-from euv_sim.scenarios import SCN_002
+from euv_sim.scenarios import SCN002
 
-run_scenario(SCN_002, out_h5="scn002.h5", check=True)
+run_scenario(SCN002, out_h5="scn002.h5", check=True)
 ```
 
 ## 关键技术点
