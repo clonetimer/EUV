@@ -83,6 +83,15 @@ euv-sim --list-scenarios
 euv-sim --scenario SCN-002 --out runs/scn002.h5
 ```
 
+生成冷启动和剂量工况的归档后，可在同一个浏览器页面切换查看。
+
+```bash
+euv-sim --scenario SCN-001 --out runs/scn001.h5
+euv-sim-view runs/scn001.h5 runs/scn002.h5
+```
+
+打开终端显示的本机地址。「跳到关键时刻」可定位光源状态或中间焦点能量设定变化。拖动游标、逐帧或点击压力曲线可定位原始慢采样帧。点击脉冲曲线或输入锡滴编号可查看对应的归档事件，设备状态取该时刻及之前最近的慢采样帧。没有触发主脉冲的锡滴可定位到生成时刻。能量收支使用此归档的全程汇总量。
+
 导出文件位于 HDF5 同目录，子目录以本次输出文件命名。绘图前安装 `python -m pip install -e ".[plots]"`。
 
 ```python

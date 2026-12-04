@@ -1,0 +1,51 @@
+name: EUV package and archive viewer
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  packaged-viewer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: python -m pip install .
+      - run: node --check tools/viewer/viewer.js
+      - run: euv-sim --scenario SCN-001 --out "${{ runner.temp }}/cold-start.h5"
+      - run: euv-sim --scenario SCN-002 --out "${{ runner.temp }}/dose.h5"
+      - name: Read both archived scenarios through the installed viewer
+        shell: bash
+        run: |
+          python - <<'PY'
+          from importlib.resources import files
+          from pathlib import Path
+          from tempfile import gettempdir
+          from euv_sim.tools.archive_viewer import read_overview, read_pulse
+
+          # GitHub Actions' RUNNER_TEMP is the same path used by the scenario invocations.
+          import os
+          root = Path(os.environ.get("RUNNER_TEMP", gettempdir()))
+          cold = read_overview(root / "cold-start.h5")
+          dose = read_overview(root / "dose.h5")
+          assert cold["scenario"] == "SCN-001" and dose["scenario"] == "SCN-002"
+          first = next(row for row in cold["pulses"] if row["drop"] == 1)
+          raw = read_pulse(root / "cold-start.h5", 1)["sections"]
+          assert raw["main_pulse"]["t"] == -1 and first["time_source"] == "spawn"
+          assert first["time_s"] == raw["droplet_state"]["t_spawn"] >= 0
+          assert any(row["fired"] for row in dose["pulses"])
+          viewer = files("euv_sim.tools").joinpath("viewer")
+          assert all(viewer.joinpath(name).is_file() for name in ("index.html", "viewer.css", "viewer.js"))
+          PY

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EUV 归档回放</title>
+  <link rel="stylesheet" href="/viewer.css">
+  <script src="/viewer.js" defer></script>
+</head>
+<body>
+<main>
+  <header class="page-head">
+    <h1>EUV 归档回放</h1>
+    <label>仿真归档<select id="archive" disabled></select></label>
+  </header>
+  <p id="status" role="status">正在读取本地归档…</p>
+  <div id="dashboard" hidden>
+    <section class="timeline" aria-labelledby="timeline-title">
+      <div class="panel-heading">
+        <div>
+          <h2 id="timeline-title">仿真时间轴</h2>
+          <output id="clock" aria-live="off"></output>
+        </div>
+        <label class="jump">跳到关键时刻<select id="transition"></select></label>
+      </div>
+      <div class="timeline-controls">
+        <button id="previous" type="button" aria-label="上一帧">‹</button>
+        <button id="play" type="button">播放</button>
+        <button id="next" type="button" aria-label="下一帧">›</button>
+        <input id="cursor" aria-label="慢采样帧" type="range" min="0" value="0" step="1">
+      </div>
+      <div id="state-track" aria-label="归档光源状态时段"></div>
+      <dl id="active-state" class="active-state"></dl>
+    </section>
+    <div class="layout">
+      <div class="charts" data-view="pressure">
+        <div class="plot-switch" role="group" aria-label="选择曲线">
+          <button type="button" data-chart-view="pressure" aria-pressed="true" aria-controls="pressure-panel">源室压力</button>
+          <button type="button" data-chart-view="energy" aria-pressed="false" aria-controls="energy-panel">脉冲能量</button>
+        </div>
+        <section id="pressure-panel">
+          <div class="panel-heading"><div><h2>源室压力</h2><span class="axis-unit">Pa，对数刻度</span></div><output id="pressure" aria-live="off"></output></div>
+          <canvas id="pressure-chart" aria-label="源室压力对数曲线"></canvas>
+        </section>
+        <section id="energy-panel">
+          <div class="panel-heading"><div><h2>中间焦点单脉冲能量</h2><span class="axis-unit">µJ</span></div><output id="pulse-energy" aria-live="off"></output></div>
+          <p class="legend"><span>● 已发射脉冲</span><span>━ 能量设定值</span></p>
+          <canvas id="energy-chart" aria-label="中间焦点单脉冲能量与设定值曲线"></canvas>
+        </section>
+      </div>
+      <aside class="inspector">
+        <section aria-labelledby="drop-title">
+          <div class="panel-heading"><h2 id="drop-title">锡滴与脉冲</h2><span id="pulse-context" class="axis-unit"></span></div>
+          <form id="drop-form">
+            <label>锡滴编号<input type="number" id="drop" min="0" step="1" required></label>
+            <button type="submit">定位</button>
+          </form>
+          <p id="pulse-status" role="status"></p>
+          <dl id="pulse"></dl>
+          <details id="pulse-events" hidden>
+            <summary>原始脉冲事件</summary>
+            <ul id="events"></ul>
+          </details>
+        </section>
+        <details id="device-panel" open>
+          <summary>设备参数</summary>
+          <dl id="device"></dl>
+        </details>
+        <details id="balance-panel">
+          <summary>全程能量收支</summary>
+          <dl id="balance"></dl>
+        </details>
+      </aside>
+    </div>
+  </div>
+</main>
+</body>
+</html>
