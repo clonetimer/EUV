@@ -14,6 +14,7 @@ dose update, exactly the dependency chain of manual figure 3.
 from __future__ import annotations
 
 import heapq
+import math
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence
 
@@ -74,6 +75,10 @@ class FaultBus:
 class Scheduler:
     def __init__(self, ctx: Context, icd: ICD, devices: Sequence[DeviceModel],
                  dt_macro: float = 0.05, t_end: float = 1.0):
+        if not math.isfinite(dt_macro) or dt_macro <= 0.0:
+            raise ValueError("dt_macro must be finite and positive")
+        if not math.isfinite(t_end) or t_end < 0.0:
+            raise ValueError("t_end must be finite and nonnegative")
         self.ctx = ctx
         self.icd = icd
         self.devices = list(devices)
@@ -105,14 +110,25 @@ class Scheduler:
         if le01 is not None and hasattr(le01, "schedule_first_droplet"):
             le01.schedule_first_droplet()
 
-        while self.t < self.t_end:
-            t_next = min(self.t + self.dt_macro, self.t_end)
+        if self.t >= self.t_end:
+            return
+        interval_count = self.t_end / self.dt_macro
+        if not math.isfinite(interval_count):
+            raise ValueError("macro step count exceeds floating-point range")
+        nearest = round(interval_count)
+        # A duration already on the macro grid needs one terminal frame.
+        if nearest > 0 and abs(interval_count - nearest) <= math.ulp(interval_count):
+            interval_count = nearest
+        steps = max(1, math.ceil(interval_count))
+        for index in range(round(self.t / self.dt_macro) + 1, steps + 1):
+            t_next = self.t_end if index == steps else index * self.dt_macro
+            dt = t_next - self.t
             # 0) advance correlated random processes (manual 7.3) before the
             #    slow dynamics read them this macro step
-            self.ctx.env.step(self.dt_macro)
+            self.ctx.env.step(dt)
             # 1) slow / continuous dynamics at the macro rate
             for d in self.devices:
-                d.slow_step(self.t, t_next - self.t)
+                d.slow_step(self.t, dt)
             # 2) drain every event inside the macro window in time order
             while self._heap and self._heap[0].t <= t_next:
                 ev = heapq.heappop(self._heap)
