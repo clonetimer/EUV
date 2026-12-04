@@ -23,6 +23,7 @@ jobs:
         with:
           node-version: 22
       - run: python -m pip install .
+      - run: python -m unittest discover -s tests
       - run: node --check tools/viewer/viewer.js
       - run: euv-sim --scenario SCN-001 --out "${{ runner.temp }}/cold-start.h5"
       - run: euv-sim --scenario SCN-002 --out "${{ runner.temp }}/dose.h5"
